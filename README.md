@@ -25,11 +25,11 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 
     python3 -m http.server 8000      # then open http://localhost:8000
     node --test test/engine.test.js
-    node test/comments.js
+    node test/comments.js --show    # scores, and every comment it got wrong
 
 ## Known limits
 
-- The comment reader finds words, not meaning. It reads 29 of the 30 labelled comments correctly, but its word list was adjusted using that same set, so expect less on real comments.
+- The comment reader finds words, not meaning, and it is weak. On 60 fresh comments it read 31 correctly, found 24 of the 45 faults people described, and raised 8 false alarms (29 December 2026). On the 30 comments used to build its word list it reads 29, which shows how misleading that first score was. The fresh comments were written by the same author as the app, so real ones may score differently. The taste buttons do not depend on it.
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Comments are not shared between people yet.
