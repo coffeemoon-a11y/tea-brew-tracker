@@ -103,15 +103,28 @@ function drawRate() {
   chips($('tastes'), TASTES, v => picked.has(v), v => { if (picked.has(v)) picked.delete(v); else { if (v === 'good') picked.clear(); else picked.delete('good'); picked.add(v); } drawRate(); });
   hear();
 }
+// The comment reader often guesses wrong, so its guess is only a question. Nothing counts until the person says yes.
+const ASK = { bitter: 'Was it bitter?', dry: 'Did it dry your mouth?', weak: 'Was it weak?', strong: 'Was it too strong?' };
+let refused = new Set(), asked = '';
 function hear() {
-  const r = E.readComment($('note').value).filter(x => !picked.has(x));
-  $('heard').textContent = r.length ? 'From your comment, the app will also count: ' + r.map(x => NAME[x].toLowerCase()).join(', ') + '.' : '';
+  const r = E.readComment($('note').value).filter(x => !picked.has(x) && !refused.has(x));
+  if (r.join() === asked) return;
+  asked = r.join();
+  const answer = (x, yes) => {
+    if (yes) { picked.delete('good'); picked.add(x); } else refused.add(x);
+    drawRate(); ($('heard').querySelector('button') || $('save')).focus();
+  };
+  $('heard').replaceChildren(...r.map(x => {
+    const b = (text, yes, cls) => { const e = el('button', { type: 'button', textContent: text, className: cls, onclick: () => answer(x, yes) }); e.setAttribute('aria-label', text + ', ' + ASK[x]); return e; };
+    return el('div', { className: 'ask' }, el('span', { textContent: ASK[x] }), b('Yes', true, ''), b('No', false, ''));
+  }));
+  if (r.length) $('heard').append(el('p', { className: 'small', textContent: 'Your answer changes the next suggestion. If you skip this, the comment is only kept as a note.' }));
 }
 $('note').oninput = hear;
 $('save').onclick = () => {
   if (!rating) { toast('Choose a rating from 1 to 5 first.'); $('stars').children[0].focus(); return; }
   const b = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tea: st.tea, temp: cur.temp, ml: st.ml, water: st.water, leaf: cur.leaf, sec: cur.sec, rating, tastes: [...picked], note: $('note').value.trim(), at: Date.now() };
-  st.brews.push(b); persist(); rating = 0; picked.clear(); $('note').value = ''; drawRate(); replan();
+  st.brews.push(b); persist(); rating = 0; picked.clear(); refused.clear(); $('note').value = ''; drawRate(); replan();
   toast(stored ? 'Saved. Next idea: ' + plan.temp + '°C, ' + E.grams(plan.leaf, st.ml) + ' g, ' + time(plan.sec) + '.' : 'This browser would not store the brew. Copy your brews before you close the page.');
   $('why').scrollIntoView({ block: 'center' });
 };
@@ -190,10 +203,10 @@ $('reset').onclick = () => { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan
 
 // Keep half-finished input when a new version of the page loads.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ rating, picked: [...picked], note: $('note').value, cur, tea: st.tea }));
+hot?.snapshot?.(() => ({ rating, picked: [...picked], refused: [...refused], note: $('note').value, cur, tea: st.tea }));
 function boot(d) {
   drawTeas(); setup(); replan(); tab('brew');
-  if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
+  if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); refused = new Set(d.refused || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
   drawRate();
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

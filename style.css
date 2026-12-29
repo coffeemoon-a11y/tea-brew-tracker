@@ -27,6 +27,7 @@ button.link{border:0;background:none;color:var(--blue);text-decoration:underline
 .row{display:flex;gap:10px;margin-bottom:12px}.row .main{flex:1}
 #tips{margin-top:22px}#tips p{margin-bottom:8px}.rate{border-top:1.5px solid var(--line);margin-top:22px;padding-top:22px}
 .stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:18px;max-width:520px}.stars button{padding:8px 2px;line-height:1.2}.stars small{display:block;font-weight:400;font-size:13px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:8px;align-items:center;max-width:520px;margin-bottom:8px;font-weight:600}.ask button{padding:9px 4px}
 #save{width:100%;max-width:520px}
 .combo{margin-bottom:16px}.combo div:first-child{display:flex;justify-content:space-between;gap:12px}.combo div:first-child span{flex:1}.combo b{white-space:nowrap;flex:none}.track{height:14px;border-radius:7px;background:var(--panel);overflow:hidden;margin:5px 0}.track i{display:block;height:100%;background:var(--blue)}.combo:first-of-type .track i{background:var(--tea)}
 #factors,#log{margin-top:28px}.entry{border-top:1.5px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}.entry p{margin:0;overflow-wrap:anywhere}

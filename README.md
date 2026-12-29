@@ -29,7 +29,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 
 ## Known limits
 
-- The comment reader finds words, not meaning, and it is weak. On 60 fresh comments it read 31 correctly, found 24 of the 45 faults people described, and raised 8 false alarms (29 December 2026). On the 30 comments used to build its word list it reads 29, which shows how misleading that first score was. The fresh comments were written by the same author as the app, so real ones may score differently. The taste buttons do not depend on it.
+- The comment reader finds words, not meaning, and it is weak. On 60 fresh comments it read 31 correctly, found 24 of the 45 faults people described, and raised 8 false alarms (29 December 2026). On the 30 comments used to build its word list it reads 29, which shows how misleading that first score was. The fresh comments were written by the same author as the app, so real ones may score differently. So the app only uses it to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Comments are not shared between people yet.

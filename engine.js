@@ -34,8 +34,8 @@
     }
     return found;
   }
-  // What the person ticked wins. The comment only adds what they did not tick.
-  const tastesOf = b => [...new Set([...(b.tastes || []).filter(x => x !== 'good'), ...readComment(b.note)])];
+  // Only what the person chose or confirmed counts. readComment is a guess, so the page asks about it instead.
+  const tastesOf = b => (b.tastes || []).filter(x => x !== 'good');
 
   // ---- comparing combinations ----
   const comboKey = b => [b.temp, potBand(b.ml), b.water, b.leaf, b.sec].join('|');

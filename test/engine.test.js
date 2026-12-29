@@ -19,9 +19,14 @@ test('bitter: cooler first, one change only', () => {
   const s = E.suggest(tea, here, [brew({ rating: 2, tastes: ['bitter'] })]);
   assert.deepEqual([s.temp, s.leaf, s.sec], [95, 4, 10]);
 });
-test('a comment alone moves the suggestion', () => {
-  assert.equal(E.suggest(tea, here, [brew({ rating: 2, note: 'a bit bitter' })]).temp, 95);
-  assert.equal(E.suggest(tea, here, [brew({ rating: 2, note: 'not bitter but watery' })]).sec, 15);
+test('a comment never moves the suggestion by itself', () => {
+  const quiet = E.suggest(tea, here, [brew({ rating: 2 })]);
+  assert.deepEqual(E.suggest(tea, here, [brew({ rating: 2, note: 'a bit bitter' })]), quiet);
+  assert.deepEqual(E.tastesOf(brew({ note: 'bitter and weak', tastes: ['good'] })), []);
+});
+test('a confirmed comment does', () => {
+  assert.equal(E.suggest(tea, here, [brew({ rating: 2, note: 'a bit bitter', tastes: ['bitter'] })]).temp, 95);
+  assert.deepEqual(E.readComment('not bitter but watery'), ['weak']);
 });
 test('never repeats a combination that already failed', () => {
   const bs = [brew({ rating: 3, tastes: ['bitter'] }), brew({ temp: 95, rating: 2, tastes: ['bitter'] })];
