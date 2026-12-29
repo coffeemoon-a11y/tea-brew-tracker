@@ -85,6 +85,13 @@
     else if (tastes.includes('weak')) list = [S(longer, 'It was weak, so try a longer steep.'), T(hotter, 'It was weak, so try hotter water.'), L(moreLeaf, 'It was weak, so try a little more leaf.')];
     return list.filter(m => !same(m, c));
   }
+  // One small change when the person gave no reason. Temperature first, because it is the easiest to repeat exactly.
+  function explore(c, tea) {
+    const step = Math.max(5, Math.round(c.sec * .25 / 5) * 5), say = 'You did not say what was off, so this changes one thing: ';
+    return [{ ...c, temp: Math.max(tea.temp - 15, 70, c.temp - 5), why: say + 'cooler water.' }, { ...c, temp: Math.min(100, c.temp + 5), why: say + 'hotter water.' },
+      { ...c, sec: Math.min(Math.max(60, tea.first * 3), c.sec + step), why: say + 'a longer steep.' }, { ...c, sec: Math.max(3, c.sec - step), why: say + 'a shorter steep.' }]
+      .filter(m => !same(m, c) && m.temp >= Math.max(tea.temp - 15, 70));
+  }
   // here = {ml, water}. Only brews of this tea with a similar pot and the same water are used.
   function suggest(tea, here, brews) {
     const mine = brews.filter(b => b.tea === tea.id && b.water === here.water && potBand(b.ml) === potBand(here.ml)).sort((a, b) => a.at - b.at);
@@ -96,17 +103,27 @@
     }
     const top = combos(mine)[0], last = mine[mine.length - 1];
     const best = { temp: top.temp, leaf: top.leaf, sec: top.sec };
+    const tried = c => mine.some(b => same({ temp: b.temp, leaf: b.leaf, sec: b.sec }, c));
+    const topBrews = mine.filter(b => same(b, best));
+    if (top.avg >= 4 && top.n >= 2) {
+      // Liked, but the same fault keeps coming up: offer one untried change, and leave the best in place if it is worse.
+      const fault = ['bitter', 'dry', 'strong', 'weak'].find(x => topBrews.filter(b => tastesOf(b).includes(x)).length * 2 >= top.n);
+      const next = fault && moves(best, [fault], tea).find(m => !tried(m));
+      if (next) return { ...next, from: 'improve', why: `You like your best so far, at ${top.avg.toFixed(1)} out of 5, but one thing keeps coming up. ${next.why}` };
+    }
     if (top.avg >= 4 && top.n >= 2) return { ...best, from: 'best', why: `Your best so far: ${top.avg.toFixed(1)} out of 5 over ${top.n} brews.` };
     if (top.avg >= 4) return { ...best, from: 'repeat', why: 'You liked this once. Brew it again to be sure.' };
     // Work from the best combination, not simply the latest one, and never offer a combination already tried.
-    const tried = c => mine.some(b => same({ temp: b.temp, leaf: b.leaf, sec: b.sec }, c));
-    const topBrews = mine.filter(b => same(b, best));
     for (const b of [...topBrews.reverse(), last]) {
       const next = moves({ temp: b.temp, leaf: b.leaf, sec: b.sec }, tastesOf(b), tea).find(m => !tried(m));
       if (next) return { ...next, from: 'change' };
     }
     if (!tried(base)) return { ...base, from: 'source', why: 'You have not tried the published starting point yet.' };
-    return { ...best, from: 'best', why: 'Your highest rated so far. Say what was wrong after the next brew to get a new idea.' };
+    for (const c of combos(mine)) {
+      const next = explore({ temp: c.temp, leaf: c.leaf, sec: c.sec }, tea).find(m => !tried(m));
+      if (next) return { ...next, from: 'explore' };
+    }
+    return { ...best, from: 'best', why: 'You have tried everything near this. It is your highest rated so far.' };
   }
 
   // Tips that come from measurements or studies. No made-up numbers.

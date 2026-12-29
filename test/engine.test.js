@@ -52,6 +52,27 @@ test('long chains always end in a valid suggestion', () => {
     }
   }
 });
+test('a low rating with no reason changes exactly one thing, and never repeats', () => {
+  for (const t of D.TEAS) {
+    const bs = [];
+    for (let i = 0; i < 6; i++) {
+      const s = E.suggest(t, here, bs);
+      assert.ok(!bs.some(b => b.temp === s.temp && b.leaf === s.leaf && b.sec === s.sec), t.id + ' repeats at brew ' + (i + 1));
+      if (i) assert.ok(bs.some(b => (b.temp !== s.temp) + (b.leaf !== s.leaf) + (b.sec !== s.sec) === 1), t.id);
+      bs.push(brew({ tea: t.id, temp: s.temp, leaf: s.leaf, sec: s.sec, rating: 2 }));
+    }
+  }
+});
+test('liked but bitter every time: one change, then back to the best', () => {
+  const bs = [1, 2, 3].map(() => brew({ rating: 4, tastes: ['bitter'] }));
+  let s = E.suggest(tea, here, bs); assert.deepEqual([s.from, s.temp], ['improve', 95]);
+  for (let i = 0; i < 3; i++) { bs.push(brew({ temp: s.temp, leaf: s.leaf, sec: s.sec, rating: 2 })); s = E.suggest(tea, here, bs); }
+  assert.deepEqual([s.from, s.temp], ['best', 100]);
+});
+test('an added green tea starts like the listed ones', () => {
+  const g = D.customTea('my-1', 'x', 'green'); assert.deepEqual([g.temp, g.leaf, g.rinse], [80, 2, false]);
+  assert.equal(D.customTea('my-2', 'x', 'puerh').rinse, true);
+});
 test('three good cups rank above one great cup', () => {
   const c = E.combos([brew({ rating: 5, temp: 90 }), brew({ rating: 4.6 }), brew({ rating: 4.6 }), brew({ rating: 4.6 })]);
   assert.equal(c[0].temp, 100);

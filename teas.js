@@ -29,7 +29,7 @@
   ];
   // Used for teas a person adds. Dark tea borrows the pu-erh row.
   const TYPES = {
-    green: { label: 'Green', temp: 85, leaf: 5.5, first: 10, add: 5, liquor: '#d3cf6a' },
+    green: { label: 'Green', temp: 80, leaf: 2, first: 60, add: 30, liquor: '#d3cf6a', rinse: false, src: S.hey },
     white: { label: 'White', temp: 85, leaf: 5.5, first: 10, add: 5, liquor: '#e3c883' },
     oolong: { label: 'Oolong', temp: 95, leaf: 4.5, first: 10, add: 5, liquor: '#d99a35' },
     black: { label: 'Black (red)', temp: 90, leaf: 5.5, first: 10, add: 5, liquor: '#a8321a' },
@@ -39,7 +39,7 @@
   function customTea(id, name, type) {
     const b = TYPES[type];
     return { id, name, zh: '', type, liquor: b.liquor, temp: b.temp, leaf: b.leaf, first: b.first, add: b.add, steeps: null,
-      rinse: true, src: S.ys, note: 'A general starting point for this type, not for this exact tea.', custom: true };
+      rinse: b.rinse ?? true, src: b.src || S.ys, note: 'A general starting point for this type, not for this exact tea.', custom: true };
   }
   const api = { TEAS, TYPES, customTea };
   if (typeof module !== 'undefined') module.exports = api; else root.TeaData = api;
