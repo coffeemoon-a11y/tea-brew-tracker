@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tea brew tracker</title>
+<meta name="claude:search" content="A phone app for brewing Chinese tea. Pick a tea, a pot size and soft or hard water, and it suggests water temperature, leaf and steep time, runs a steep timer, and records how each brew tasted. It then compares combinations and suggests the next one to try. Blue and white porcelain look with a gaiwan whose liquor changes colour. Also a gongfu tea timer, tea journal or brewing log.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Find the water, pot and temperature that suit each Chinese tea.">
+<!--public--><link rel="manifest" href="manifest.webmanifest">
+<!--public--><link rel="apple-touch-icon" href="icon-180.png">
+<!--public--><meta name="apple-mobile-web-app-title" content="Tea brews">
+<meta name="theme-color" content="#1d3f94">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="pick">
+      <h1>Tea brew tracker</h1>
+      <label for="tea">Tea</label>
+      <select id="tea"></select>
+      <p id="zh" lang="zh-Hans"></p>
+      <p id="count"></p>
+    </div>
+    <svg id="gaiwan" viewBox="0 0 320 230" role="img" aria-label="A blue and white gaiwan filled with tea">
+      <ellipse cx="160" cy="208" rx="128" ry="15" fill="#142d6d"/>
+      <path d="M44 194c22 17 210 17 232 0-8 23-58 27-116 27s-108-4-116-27z" fill="#dfe7f7"/><ellipse cx="160" cy="194" rx="116" ry="13" fill="#fff"/>
+      <path d="M62 84c4 62 38 104 98 104s94-42 98-104z" fill="#fff"/>
+      <path d="M160 188c60 0 94-42 98-104h-34c-4 54-24 92-64 104z" fill="#d5dff3"/>
+      <g fill="none" stroke="#2b56bd" stroke-width="4" stroke-linecap="round"><path d="M84 124c26 34 62 38 88 12s42-20 58-4"/><path d="M112 146c-2-14 8-22 18-20M146 149c2-13 14-18 23-12M190 126c0-13 12-18 21-12"/></g>
+      <g fill="#2b56bd"><circle cx="118" cy="119" r="8"/><circle cx="105" cy="115" r="5"/><circle cx="124" cy="106" r="5"/><circle cx="196" cy="150" r="7"/><circle cx="207" cy="145" r="4"/></g>
+      <ellipse cx="160" cy="84" rx="98" ry="21" fill="#fff"/><ellipse cx="160" cy="84" rx="98" ry="21" fill="none" stroke="#2b56bd" stroke-width="3"/>
+      <ellipse id="liquor" cx="160" cy="87" rx="87" ry="15"/><path d="M92 82c20-8 60-10 84-8" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g id="steam" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"><path d="M128 56c-12-14 12-22 0-40"/><path d="M162 52c-12-14 12-22 0-42"/><path d="M196 56c-12-14 12-22 0-40"/></g>
+    </svg>
+  </div>
+</header>
+<main class="wrap">
+<section id="brew">
+  <div class="cols">
+    <div>
+      <h2>Your pot and water</h2>
+      <fieldset><legend>Pot or gaiwan size</legend><div class="chips" id="pots"></div>
+        <label class="inline" for="ml">Other size <input id="ml" type="number" inputmode="numeric" min="30" max="2000"> ml</label></fieldset>
+      <fieldset><legend>Water</legend><div class="chips" id="waters"></div><button class="link" id="findwater">Which one is mine?</button></fieldset>
+    </div>
+    <div class="panel">
+      <h2>Brew this next</h2>
+      <p id="why"></p>
+      <div class="nums" id="nums"></div>
+      <p id="rinse"></p>
+      <button class="link" id="reset" hidden>Go back to the suggestion</button>
+      <div class="timer"><p id="tlabel" aria-live="polite"></p><output id="clock"></output>
+        <div class="bar"><i id="fill"></i></div>
+        <div class="row"><button class="main" id="go">Start steep</button><button id="again">Start over</button></div></div>
+      <p class="small" id="source"></p>
+    </div>
+  </div>
+  <div id="tips"></div>
+  <div class="rate">
+    <h2>How was it?</h2>
+    <div class="stars" id="stars" role="group" aria-label="Rating"></div>
+    <fieldset><legend>Anything off? Choose any that fit.</legend><div class="chips" id="tastes"></div></fieldset>
+    <label for="note">Comment</label>
+    <textarea id="note" rows="2" maxlength="500" placeholder="Honey aroma, but a bit dry at the end"></textarea>
+    <p class="small" id="heard" aria-live="polite"></p>
+    <button class="main" id="save">Save this brew</button>
+  </div>
+</section>
+<section id="results" hidden>
+  <h2 id="rtitle"></h2><p id="rlead"></p>
+  <div id="combos"></div>
+  <div id="factors"></div>
+  <div id="log"></div>
+</section>
+<section id="more" hidden>
+  <div class="cols">
+    <div>
+      <h2 id="waterhelp">Is my water hard or soft?</h2>
+      <p>Look up your water company's hardness figure in mg/l of calcium carbonate and type it here. The <a href="https://www.dwi.gov.uk/consumers/learn-more-about-your-water/water-hardness-hard-water/">Drinking Water Inspectorate</a> explains how to find it. For bottled water, use the hardness on its label if it gives one.</p>
+      <label class="inline" for="mg">Hardness <input id="mg" type="number" inputmode="numeric" min="0" max="1000"> mg/l</label>
+      <p id="mgout" aria-live="polite"></p>
+      <p class="small">Soft is up to 100, medium 101 to 200, and hard over 200. These group the inspectorate's five bands into three.</p>
+      <h2>Add your own tea</h2>
+      <label for="newname">Name or brand</label><input id="newname" maxlength="60" autocomplete="off">
+      <label for="newtype">Type</label><select id="newtype"></select>
+      <button id="addtea">Add tea</button><p id="addout" aria-live="polite"></p>
+    </div>
+    <div>
+      <h2>Your brews stay on this phone</h2>
+      <p>There is no account, and nothing you enter is sent anywhere. Clearing your browser data removes your brews, so keep a copy of them.</p>
+      <button id="copy">Copy my brews</button>
+      <label for="backup">To restore, paste a copy here</label><textarea id="backup" rows="3"></textarea>
+      <button id="restore">Restore</button><p id="bout" aria-live="polite"></p>
+      <h2>How suggestions work</h2>
+      <p>The first suggestion comes from a published guide, linked under it. After that, your ratings decide. If a brew was bitter, dry, weak or too strong, the app changes one thing at a time, so you can tell what made the difference.</p>
+      <p>Brews only count together when the tea, the water and the pot size group match. A combination needs two good brews before it is called your best.</p>
+      <!--public--><h2>Put it on your home screen</h2><p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, open the menu, then tap Add to Home screen.</p>
+    </div>
+  </div>
+</section>
+</main>
+<nav aria-label="Main"><button data-tab="brew">Brew</button><button data-tab="results">Results</button><button data-tab="more">Water and settings</button></nav>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="teas.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

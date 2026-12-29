@@ -1,0 +1,201 @@
+{
+const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, KEY = 'teabrew.v1';
+const TASTES = [['good', 'Nothing, it was good'], ['bitter', 'Bitter'], ['dry', 'Mouth-drying'], ['weak', 'Weak'], ['strong', 'Too strong']];
+const STAR = ['Poor', 'So-so', 'Fine', 'Good', 'Superb'], NAME = Object.fromEntries(TASTES);
+const POTS = [60, 80, 100, 120, 150, 200, 300];
+let st = { tea: 'da-hong-pao', ml: 100, water: 'hard', brews: [], custom: [] }, stored = true;
+const okTea = c => c && typeof c.id === 'string' && /^my-/.test(c.id) && typeof c.name === 'string' && c.name && c.name.length <= 60 && Object.hasOwn(D.TYPES, c.type);
+function clean(o) {
+  if (!o || !Array.isArray(o.brews)) return null;
+  const custom = (Array.isArray(o.custom) ? o.custom : []).filter(okTea).map(c => ({ id: c.id, name: c.name, type: c.type }));
+  const ids = new Set([...D.TEAS, ...custom].map(t => t.id));
+  return { tea: ids.has(o.tea) ? o.tea : 'da-hong-pao', ml: o.ml >= 30 && o.ml <= 2000 ? +o.ml : 100, water: Object.hasOwn(E.WATER, o.water) ? o.water : 'hard',
+    brews: o.brews.filter(b => E.validBrew(b) && ids.has(b.tea)), custom };
+}
+try { st = clean(JSON.parse(localStorage.getItem(KEY))) || st; } catch { }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(st)); stored = true; } catch { stored = false; } }
+
+const teas = () => [...D.TEAS, ...st.custom.map(c => D.customTea(c.id, c.name, c.type))];
+const tea = () => teas().find(t => t.id === st.tea) || D.TEAS[0];
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const time = s => s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s';
+let plan, cur, rating = 0, picked = new Set(), steep = 0, end = 0, tick = 0, lock = null, audio = null;
+
+function chips(box, rows, on, click) {
+  box.replaceChildren(...rows.map(([v, label]) => { const b = el('button', { type: 'button', textContent: label, onclick: () => click(v) }); b.setAttribute('aria-pressed', on(v)); return b; }));
+}
+function drawTeas() {
+  const g = {}; for (const t of teas()) (g[t.type] ||= []).push(t);
+  $('tea').replaceChildren(...Object.entries(g).map(([k, list]) => { const o = el('optgroup', { label: D.TYPES[k].label }); o.append(...list.map(t => new Option(t.name, t.id))); return o; }));
+  $('tea').value = st.tea;
+}
+function setup() {
+  chips($('pots'), POTS.map(p => [p, p + ' ml']), v => v === st.ml, v => { st.ml = v; changed(); });
+  chips($('waters'), Object.entries(E.WATER).map(([k, v]) => [k, v.replace(' water', '')]), v => v === st.water, v => { st.water = v; changed(); });
+  if (document.activeElement !== $('ml')) $('ml').value = st.ml;
+}
+function changed() { persist(); setup(); replan(); }
+function replan() {
+  const t = tea(); plan = E.suggest(t, st, st.brews); cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec };
+  stopTimer(); steep = 0; drawTea(); drawPlan(); drawResults();
+}
+function drawTea() {
+  const t = tea(), n = st.brews.filter(b => b.tea === t.id).length;
+  $('zh').textContent = t.zh; $('liquor').setAttribute('fill', t.liquor);
+  $('count').textContent = n ? n + (n === 1 ? ' brew saved' : ' brews saved') : 'No brews saved yet';
+}
+const FIELDS = [['temp', 'Water', c => c.temp + '°C', 1, 50, 100], ['leaf', 'Leaf', c => E.grams(c.leaf, st.ml) + ' g', 0, .1, 20], ['sec', 'First steep', c => time(c.sec), 0, 1, 1800]];
+function bump(k, dir) {
+  if (k === 'temp') cur.temp = E.clamp(cur.temp + dir * 5, 50, 100);
+  if (k === 'leaf') cur.leaf = E.clamp(+(cur.leaf + dir * .5).toFixed(1), .5, 20);
+  if (k === 'sec') cur.sec = E.clamp(cur.sec + dir * (cur.sec + (dir < 0 ? -1 : 0) >= 60 ? 15 : 5), 5, 1800);
+  if (k === 'sec') { stopTimer(); steep = 0; }
+  drawPlan();
+}
+function drawPlan() {
+  const t = tea(), focus = document.activeElement?.dataset?.b;
+  $('why').textContent = plan.why;
+  $('nums').replaceChildren(...FIELDS.map(([k, label, show]) => {
+    const b = (d, s) => { const x = el('button', { type: 'button', textContent: s, onclick: () => bump(k, d) }); x.dataset.b = k + d; x.setAttribute('aria-label', (d < 0 ? 'Less: ' : 'More: ') + label); return x; };
+    return el('div', { className: 'num' }, el('span', { textContent: label }), b(-1, '−'), el('b', { textContent: show(cur) }), b(1, '+'));
+  }));
+  if (focus) document.querySelector(`[data-b="${focus}"]`)?.focus();
+  $('rinse').textContent = t.rinse ? 'Rinse the leaves quickly with hot water first, and pour that away.' : '';
+  $('reset').hidden = cur.temp === plan.temp && cur.leaf === plan.leaf && cur.sec === plan.sec;
+  const a = el('a', { href: t.src[1], textContent: t.src[0] });
+  $('source').replaceChildren('Starting point: ', a, '. ' + t.note);
+  const say = {
+    pot: ['Warm a small pot well. In ', ['one test', 'https://hojotea.com/en-en/blogs/blog/posts-1089'], ', boiling water in a cold 100 ml pot fell to 79°C after a minute, against 85°C in a 300 ml pot. Rinsing the smallest pot twice with boiling water kept it at 89°C.'],
+    hard: ['Hard water can make tea more drying and dull its other flavours, according to ', ['studies summarised by Barista Hustle', 'https://www.baristahustle.com/water-chemistry-for-tea/'], '. Try the same brew once with softer bottled water and compare.'],
+    hardGreen: ['Hard water affects green tea more than black tea, according to ', ['studies summarised by Barista Hustle', 'https://www.baristahustle.com/water-chemistry-for-tea/'], '. Try the same brew once with softer bottled water and compare.'],
+  };
+  $('tips').replaceChildren(...E.tips(t, st).map(k => { const [x, [n, u], y] = say[k]; return el('p', {}, x, el('a', { href: u, textContent: n }), y); }));
+  drawTimer();
+}
+
+// ---- timer: works from the end time, so a locked or slowed phone still shows the right figure ----
+const dur = () => E.steepSec(cur.sec, tea().add, steep);
+function drawTimer() {
+  const t = tea(), left = end ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : dur();
+  const done = t.steeps && steep >= t.steeps;
+  $('tlabel').textContent = `Steep ${steep + 1}` + (done ? ', past what the guide expects' : t.steeps ? ` of about ${t.steeps}` : ', until the taste fades');
+  $('clock').textContent = time(left); $('fill').style.width = (end ? 100 - left / dur() * 100 : 0) + '%';
+  $('go').textContent = end ? 'Stop' : 'Start steep ' + (steep + 1); $('again').hidden = !steep && !end;
+}
+function stopTimer() { clearInterval(tick); end = 0; document.body.classList.remove('on'); lock?.release?.().catch(() => { }); lock = null; }
+function beep() {
+  try { for (const d of [0, .25, .5]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g).connect(audio.destination); const t = audio.currentTime + d; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.start(t); o.stop(t + .2); } } catch { }
+  try { navigator.vibrate?.([200, 100, 200]); } catch { }
+}
+$('go').onclick = () => {
+  if (end) { stopTimer(); return drawTimer(); }
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { }
+  end = Date.now() + dur() * 1000; document.body.classList.add('on');
+  navigator.wakeLock?.request('screen').then(l => { if (end) lock = l; else l.release(); }).catch(() => { });
+  tick = setInterval(() => { if (Date.now() >= end) { stopTimer(); beep(); steep++; toast('Pour now. Steep ' + steep + ' is done.'); } drawTimer(); }, 200);
+  drawTimer();
+};
+$('again').onclick = () => { stopTimer(); steep = 0; drawTimer(); };
+
+// ---- rating ----
+function drawRate() {
+  $('stars').replaceChildren(...STAR.map((s, i) => { const b = el('button', { type: 'button', onclick: () => { rating = i + 1; drawRate(); $('stars').children[i].focus(); } }, String(i + 1), el('small', { textContent: s })); b.setAttribute('aria-pressed', rating === i + 1); return b; }));
+  chips($('tastes'), TASTES, v => picked.has(v), v => { if (picked.has(v)) picked.delete(v); else { if (v === 'good') picked.clear(); else picked.delete('good'); picked.add(v); } drawRate(); });
+  hear();
+}
+function hear() {
+  const r = E.readComment($('note').value).filter(x => !picked.has(x));
+  $('heard').textContent = r.length ? 'From your comment, the app will also count: ' + r.map(x => NAME[x].toLowerCase()).join(', ') + '.' : '';
+}
+$('note').oninput = hear;
+$('save').onclick = () => {
+  if (!rating) { toast('Choose a rating from 1 to 5 first.'); $('stars').children[0].focus(); return; }
+  const b = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tea: st.tea, temp: cur.temp, ml: st.ml, water: st.water, leaf: cur.leaf, sec: cur.sec, rating, tastes: [...picked], note: $('note').value.trim(), at: Date.now() };
+  st.brews.push(b); persist(); rating = 0; picked.clear(); $('note').value = ''; drawRate(); replan();
+  toast(stored ? 'Saved. Next idea: ' + plan.temp + '°C, ' + E.grams(plan.leaf, st.ml) + ' g, ' + time(plan.sec) + '.' : 'This browser would not store the brew. Copy your brews before you close the page.');
+  $('why').scrollIntoView({ block: 'center' });
+};
+
+// ---- results ----
+const comboText = c => `${c.temp}°C, ${E.POT[c.pot]}, ${E.WATER[c.water].toLowerCase()}, ${c.leaf} g per 100 ml, ${time(c.sec)}`;
+let example = false;
+function sample() {
+  const t = tea(), mk = (temp, water, rating, i) => ({ id: 'x' + i, tea: t.id, temp, ml: 100, water, leaf: t.leaf, sec: t.first, rating, tastes: [], note: '', at: i });
+  const hi = t.temp, lo = t.temp - 5;
+  return [mk(hi, 'hard', 2, 1), mk(hi, 'hard', 3, 2), mk(lo, 'hard', 3, 3), mk(lo, 'hard', 4, 4), mk(lo, 'soft', 5, 5), mk(lo, 'soft', 4, 6), mk(hi, 'soft', 4, 7)];
+}
+function drawResults() {
+  const t = tea(), mine = st.brews.filter(b => b.tea === t.id), show = mine.length ? mine : example ? sample() : [];
+  $('rtitle').textContent = 'Best combinations for ' + t.name;
+  $('rlead').textContent = mine.length ? 'Your ratings, best first. One good cup counts for less than several.' : example ? 'This is an example with made-up ratings. Nothing here is saved.' : 'Rate a brew and it will appear here, with the temperature, pot, water, leaf and time you used.';
+  const cs = E.combos(show).slice(0, 8);
+  $('combos').replaceChildren(...cs.map(c => { const i = el('i'); i.style.width = c.avg * 20 + '%'; return el('div', { className: 'combo' }, el('div', {}, el('span', { textContent: comboText(c) }), el('b', { textContent: c.avg.toFixed(1) + ' / 5' })), el('div', { className: 'track' }, i), el('span', { className: 'small', textContent: c.n === 1 ? '1 brew, so not certain yet' : c.n + ' brews' })); }));
+  if (!mine.length) $('combos').append(el('button', { type: 'button', textContent: example ? 'Hide the example' : 'Show me an example', onclick: () => { example = !example; drawResults(); } }));
+  const f = [];
+  for (const [k, title, val] of [['temp', 'Water temperature', v => v + '°C'], ['water', 'Hard or soft water', v => E.WATER[v]], ['pot', 'Pot size', v => E.POT[v][0].toUpperCase() + E.POT[v].slice(1)]]) {
+    const r = E.compare(show, k); if (!r) continue;
+    const text = r.gap < .5 ? 'Little difference so far: ' : `${val(r.rows[0].value)} did better: `;
+    f.push(el('p', {}, el('b', { textContent: title + '. ' }), text + r.rows.map(x => `${val(x.value)} averaged ${x.avg.toFixed(1)} over ${x.n} brews`).join(', ') + '.'));
+  }
+  $('factors').replaceChildren(...(show.length ? [el('h2', { textContent: 'What made the difference' }), ...(f.length ? f : [el('p', { textContent: 'Brew the same tea twice each way, changing only the temperature, water or pot, and the comparison will show here.' })])] : []));
+  $('log').replaceChildren(...(mine.length ? [el('h2', { textContent: 'Every brew' })] : []), ...mine.slice().reverse().map(b => el('div', { className: 'entry' },
+    el('div', {}, el('p', {}, el('b', { textContent: b.rating + ' / 5' }), ', ' + new Date(b.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })),
+      el('p', { className: 'small', textContent: `${b.temp}°C, ${b.ml} ml, ${E.WATER[b.water].toLowerCase()}, ${E.grams(b.leaf, b.ml)} g, ${time(b.sec)}` + (E.tastesOf(b).length ? '. ' + E.tastesOf(b).map(x => NAME[x] || x).join(', ') : '') }),
+      ...(b.note ? [el('p', { textContent: b.note })] : [])),
+    el('button', { type: 'button', textContent: 'Delete', onclick: () => { const i = st.brews.indexOf(b); st.brews.splice(i, 1); persist(); replan(); toast('Brew deleted.', () => { st.brews.splice(i, 0, b); persist(); replan(); }); } }))));
+}
+
+// ---- settings ----
+$('mg').oninput = () => {
+  const v = $('mg').value, n = +v;
+  if (v === '' || !(n >= 0)) { $('mgout').textContent = ''; return; }
+  st.water = E.waterBand(n); changed(); $('mgout').textContent = E.WATER[st.water] + '. The Brew page now uses this.';
+};
+$('newtype').append(...Object.entries(D.TYPES).map(([k, t]) => new Option(t.label, k)));
+$('addtea').onclick = () => {
+  const name = $('newname').value.trim();
+  if (!name) { $('addout').textContent = 'Type a name first.'; return; }
+  if (teas().some(t => t.name.toLowerCase() === name.toLowerCase())) { $('addout').textContent = 'That tea is already in the list.'; return; }
+  const c = { id: 'my-' + Date.now().toString(36), name, type: $('newtype').value };
+  st.custom.push(c); st.tea = c.id; $('newname').value = ''; persist(); drawTeas(); replan(); $('addout').textContent = name + ' added and selected.';
+};
+$('copy').onclick = async () => {
+  const text = JSON.stringify(st);
+  try { await navigator.clipboard.writeText(text); $('bout').textContent = 'Copied. Paste it into a note or an email to yourself.'; }
+  catch { $('backup').value = text; $('backup').select(); $('bout').textContent = 'Copy the selected text from the box above.'; }
+};
+$('restore').onclick = () => {
+  let o = null; try { o = clean(JSON.parse($('backup').value)); } catch { }
+  if (!o) { $('bout').textContent = 'That does not look like a copy of your brews.'; return; }
+  const have = new Set(st.brews.map(b => b.id)), extra = o.brews.filter(b => !have.has(b.id));
+  st.custom.push(...o.custom.filter(c => !st.custom.some(x => x.id === c.id)));
+  st.brews = [...st.brews, ...extra].sort((a, b) => a.at - b.at); persist(); drawTeas(); replan(); $('backup').value = '';
+  $('bout').textContent = extra.length + (extra.length === 1 ? ' brew' : ' brews') + ' added.';
+};
+
+let undoFn = null, tt = 0;
+function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
+$('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
+function tab(name, focus) {
+  for (const s of ['brew', 'results', 'more']) $(s).hidden = s !== name;
+  for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  scrollTo(0, 0); if (focus) $(focus).scrollIntoView();
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => tab(b.dataset.tab);
+$('findwater').onclick = () => tab('more', 'waterhelp');
+$('tea').onchange = () => { st.tea = $('tea').value; persist(); replan(); };
+$('ml').oninput = () => { const v = +$('ml').value; if (v >= 30 && v <= 2000) { st.ml = v; changed(); } };
+$('ml').onblur = () => { $('ml').value = st.ml; };
+$('reset').onclick = () => { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec }; stopTimer(); steep = 0; drawPlan(); };
+
+// Keep half-finished input when a new version of the page loads.
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ rating, picked: [...picked], note: $('note').value, cur, tea: st.tea }));
+function boot(d) {
+  drawTeas(); setup(); replan(); tab('brew');
+  if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
+  drawRate();
+}
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => { });
+}
