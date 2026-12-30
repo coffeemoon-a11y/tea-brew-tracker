@@ -1,13 +1,23 @@
 {
-const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, KEY = 'teabrew.v1';
+const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, L = TeaLink, KEY = 'teabrew.v1';
 const TASTES = [['good', 'Nothing, it was good'], ['bitter', 'Bitter'], ['dry', 'Mouth-drying'], ['weak', 'Weak'], ['strong', 'Too strong']];
 const STAR = ['Poor', 'So-so', 'Fine', 'Good', 'Superb'], NAME = Object.fromEntries(TASTES);
 const POTS = [60, 80, 100, 120, 150, 200, 300];
 let st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], v: 2 }, stored = true;
 const okTea = c => c && typeof c.id === 'string' && /^my-/.test(c.id) && typeof c.name === 'string' && c.name && c.name.length <= 60 && Object.hasOwn(D.TYPES, c.type);
+const within = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+function cleanTea(c) {
+  const t = { id: c.id, name: c.name, type: c.type };
+  if (typeof c.url === 'string' && c.url.length <= 500 && /^https:\/\//.test(c.url)) t.url = c.url;
+  if (D.TEAS.some(x => x.id === c.like && x.type === c.type)) t.like = c.like;
+  if (within(c.temp, 50, 100)) t.temp = c.temp;
+  if (within(c.leaf, .1, 20)) t.leaf = c.leaf;
+  if (within(c.first, 1, 1800)) t.first = c.first;
+  return t;
+}
 function clean(o) {
   if (!o || !Array.isArray(o.brews)) return null;
-  const custom = (Array.isArray(o.custom) ? o.custom : []).filter(okTea).map(c => ({ id: c.id, name: c.name, type: c.type }));
+  const custom = (Array.isArray(o.custom) ? o.custom : []).filter(okTea).map(cleanTea);
   const ids = new Set([...D.TEAS, ...custom].map(t => t.id));
   return { tea: ids.has(o.tea) ? o.tea : 'da-hong-pao', ml: o.ml >= 30 && o.ml <= 2000 ? +o.ml : 100, // Version 1 chose hard water for everyone, so it only counts if a brew was saved with it.
     water: Object.hasOwn(E.WATER, o.water) && (o.v >= 2 || o.brews.length) ? o.water : null, v: 2,
@@ -16,7 +26,7 @@ function clean(o) {
 try { st = clean(JSON.parse(localStorage.getItem(KEY))) || st; } catch { }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(st)); stored = true; } catch { stored = false; } }
 
-const teas = () => [...D.TEAS, ...st.custom.map(c => D.customTea(c.id, c.name, c.type))];
+const teas = () => [...D.TEAS, ...st.custom.map(D.customTea)];
 const tea = () => teas().find(t => t.id === st.tea) || D.TEAS[0];
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const time = s => s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s';
@@ -28,7 +38,7 @@ function chips(box, rows, on, click) {
 function drawTeas() {
   const g = {}; for (const t of teas()) (g[t.type] ||= []).push(t);
   $('tea').replaceChildren(...Object.entries(g).map(([k, list]) => { const o = el('optgroup', { label: D.TYPES[k].label }); o.append(...list.map(t => new Option(t.name, t.id))); return o; }));
-  $('tea').value = st.tea;
+  $('tea').value = st.tea; drawMine();
 }
 function setup() {
   chips($('pots'), POTS.map(p => [p, p + ' ml']), v => v === st.ml, v => { st.ml = v; changed(); });
@@ -82,7 +92,8 @@ function drawPlan() {
   $('rinse').textContent = t.rinse ? 'Rinse the leaves quickly with hot water first, and pour that away.' : '';
   $('reset').hidden = !own;
   const a = el('a', { href: t.src[1], textContent: t.src[0] });
-  $('source').replaceChildren('Starting point: ', a, '. ' + t.note);
+  const got = t.pack ? stepText(st.custom.find(c => c.id === t.id)) : '';
+  $('source').replaceChildren(...(t.url ? [el('a', { href: t.url, textContent: 'Product page' }), '. '] : []), ...(got ? [`From your instructions: ${got}. The rest: `] : ['Starting point: ']), a, '. ' + t.note);
   const say = {
     pot: ['Warm a small pot well. In ', ['one test', 'https://hojotea.com/en-en/blogs/blog/posts-1089'], ', boiling water in a cold 100 ml pot fell to 79°C after a minute, against 85°C in a 300 ml pot. Rinsing the smallest pot twice with boiling water kept it at 89°C.'],
     hard: ['Hard water can make tea more drying and dull its other flavours, according to ', ['studies summarised by Barista Hustle', 'https://www.baristahustle.com/water-chemistry-for-tea/'], '. Try the same brew once with softer bottled water and compare.'],
@@ -191,13 +202,48 @@ $('mg').oninput = () => {
   st.water = E.waterBand(n); changed(); $('mgout').textContent = E.WATER[st.water] + '. The Brew page now uses this.';
 };
 $('newtype').append(...Object.entries(D.TYPES).map(([k, t]) => new Option(t.label, k)));
-$('addtea').onclick = () => {
-  const name = $('newname').value.trim();
-  if (!name) { $('addout').textContent = 'Type a name first.'; return; }
-  if (teas().some(t => t.name.toLowerCase() === name.toLowerCase())) { $('addout').textContent = 'That tea is already in the list.'; return; }
-  const c = { id: 'my-' + Date.now().toString(36), name, type: $('newtype').value };
-  st.custom.push(c); $('newname').value = ''; persist(); drawTeas(); pickTea(c.id); $('addout').textContent = name + ' added and selected.';
+// What the app filled in by itself, so a new link can replace it without touching anything the person typed.
+let auto = { name: '', type: '' };
+const stepText = s => [s.temp && s.temp + '°C', s.leaf && s.leaf + ' g per 100 ml', s.first && time(s.first)].filter(Boolean).join(', ');
+function readForm() {
+  const raw = $('link').value.trim(), r = L.readLink(raw);
+  if ($('newname').value === auto.name) $('newname').value = auto.name = r?.name || '';
+  if ($('newtype').value === auto.type) $('newtype').value = auto.type = r?.type || '';
+  const dup = r && st.custom.find(c => c.url === r.url);
+  $('linkout').textContent = !raw ? 'The app reads the name from the link itself. It cannot open the shop\'s page. You can also leave this empty and type a name.'
+    : !r ? 'That is not a web link yet. Copy the whole address, starting with https://.'
+    : dup ? `You already added this product as ${dup.name}.`
+    : r.name ? `Read from the ${r.site} link. Check the name and type below.` : `This ${r.site} link has no product name in it, so type the name below.`;
+  return { r, dup };
+}
+$('link').oninput = readForm;
+$('newname').oninput = () => { if ($('newtype').value === auto.type) $('newtype').value = auto.type = L.kindOf($('newname').value); };
+$('steps').oninput = () => {
+  const v = $('steps').value.trim(), s = stepText(L.readSteps(v));
+  $('stepsout').textContent = !v ? '' : s ? 'The app will start with: ' + s + '.' : 'No temperature, dose or time found, so the app will use a general guide.';
 };
+$('addtea').onclick = () => {
+  const say = (t, id) => { $('addout').textContent = t; if (id) $(id).focus(); };
+  const { r, dup } = readForm(), name = $('newname').value.trim(), type = $('newtype').value;
+  if ($('link').value.trim() && !r) return say('Fix the link, or clear it.', 'link');
+  if (dup) { pickTea(dup.id); return say(dup.name + ' is already in your list, and is now selected.'); }
+  if (!name) return say('Type a name first.', 'newname');
+  if (!type) return say('Choose the type of tea first.', 'newtype');
+  if (teas().some(t => t.name.toLowerCase() === name.toLowerCase())) return say('A tea with that name is already in the list. Change the name a little.', 'newname');
+  const c = cleanTea({ id: 'my-' + Date.now().toString(36), name, type, url: r?.url, like: L.likeOf(name), ...L.readSteps($('steps').value) });
+  st.custom.push(c); persist(); clearForm(); drawTeas(); pickTea(c.id); say(''); tab('brew'); toast(name + ' added and selected.');
+};
+function clearForm() { for (const i of ['link', 'newname', 'newtype', 'steps']) $(i).value = ''; auto = { name: '', type: '' }; $('stepsout').textContent = ''; readForm(); }
+function drawMine() {
+  $('mine').replaceChildren(...(st.custom.length ? [el('h2', { textContent: 'Teas you added' })] : []), ...st.custom.map(c => el('div', { className: 'entry' },
+    el('div', {}, el('p', {}, el('b', { textContent: c.name })), el('p', { className: 'small' }, D.TYPES[c.type].label, ...(c.url ? [', ', el('a', { href: c.url, textContent: 'product page' })] : []))),
+    el('button', { type: 'button', textContent: 'Remove', onclick: () => {
+      const old = { tea: st.tea, custom: st.custom, brews: st.brews }, n = st.brews.filter(b => b.tea === c.id).length;
+      st.custom = st.custom.filter(x => x !== c); st.brews = st.brews.filter(b => b.tea !== c.id);
+      if (st.tea === c.id) { st.tea = 'da-hong-pao'; replan(true); } else replan();
+      persist(); drawTeas(); drawRate(); toast(c.name + ' removed' + (n ? `, with ${n} ${n === 1 ? 'brew' : 'brews'}.` : '.'), () => { Object.assign(st, old); persist(); drawTeas(); replan(true); drawRate(); });
+    } }))));
+}
 $('copy').onclick = async () => {
   const text = JSON.stringify(st);
   try { await navigator.clipboard.writeText(text); $('bout').textContent = 'Copied. Paste it into a note or an email to yourself.'; }
@@ -221,6 +267,7 @@ function tab(name, focus) {
   scrollTo(0, 0); if (focus) $(focus).scrollIntoView();
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => tab(b.dataset.tab);
+$('addlink').onclick = () => { tab('more', 'addhead'); $('link').focus({ preventScroll: true }); };
 $('findwater').onclick = () => tab('more', 'waterhelp');
 $('tea').onchange = () => pickTea($('tea').value);
 $('ml').oninput = () => { const v = +$('ml').value; if (v >= 30 && v <= 2000) { st.ml = v; changed(); } };
@@ -229,11 +276,15 @@ $('reset').onclick = () => { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan
 
 // Keep half-finished input when a new version of the page loads.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ rating, picked: [...picked], refused: [...refused], note: $('note').value, cur, tea: st.tea }));
+hot?.snapshot?.(() => ({ add: ['link', 'newname', 'newtype', 'steps'].map(i => $(i).value), rating, picked: [...picked], refused: [...refused], note: $('note').value, cur, tea: st.tea }));
 function boot(d) {
   drawTeas(); setup(); replan(true); tab('brew');
   if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); refused = new Set(d.refused || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
   drawRate();
+  if (d?.add?.some(Boolean)) ['link', 'newname', 'newtype', 'steps'].forEach((i, n) => $(i).value = d.add[n]);
+  // On Android the installed app appears in the Share menu, and opens with the shared product here.
+  const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean);
+  if (shared.length) { $('link').value = [...new Set(shared)].join(' '); readForm(); tab('more', 'addhead'); history.replaceState(null, '', location.pathname); }
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => { });

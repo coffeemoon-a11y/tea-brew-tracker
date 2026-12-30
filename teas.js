@@ -36,10 +36,12 @@
     puerh: { label: 'Pu-erh', temp: 100, leaf: 6, first: 20, add: 5, liquor: '#8a3415' },
     dark: { label: 'Other dark tea', temp: 100, leaf: 6, first: 20, add: 5, liquor: '#7a2413' },
   };
-  function customTea(id, name, type) {
-    const b = TYPES[type];
-    return { id, name, zh: '', type, liquor: b.liquor, temp: b.temp, leaf: b.leaf, first: b.first, add: b.add, steeps: null,
-      rinse: b.rinse ?? true, src: b.src || S.ys, note: 'A general starting point for this type, not for this exact tea.', custom: true };
+  // c = {id, name, type, url?, like?, temp?, leaf?, first?}. Packet numbers win, then a listed tea of the same name, then the type.
+  function customTea(c) {
+    const listed = TEAS.find(t => t.id === c.like), b = listed || TYPES[c.type], pack = !!(c.temp || c.leaf || c.first), first = c.first || b.first;
+    return { id: c.id, name: c.name, zh: listed ? listed.zh : '', type: c.type, liquor: b.liquor, temp: c.temp || b.temp, leaf: c.leaf || b.leaf, first,
+      add: c.first >= 60 ? 30 : b.add, steeps: null, rinse: c.first >= 60 ? false : b.rinse ?? true, src: b.src || S.ys, url: c.url || '', pack, custom: true,
+      note: listed ? `This is the guide for ${listed.name}, not for this exact product.` : 'A general guide for this type, not for this exact product.' };
   }
   const api = { TEAS, TYPES, customTea };
   if (typeof module !== 'undefined') module.exports = api; else root.TeaData = api;

@@ -12,7 +12,7 @@ h1{font-size:clamp(24px,6vw,40px);line-height:1.05;margin:0 0 14px}h2{font-size:
 p{margin:0 0 12px;max-width:66ch}.small{font-size:14px;color:var(--soft)}a{color:var(--blue)}
 label,legend{font-weight:600;display:block;margin-bottom:6px;padding:0}fieldset{border:0;padding:0;margin:0 0 18px}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:46px;margin-bottom:12px}
-header select{border-color:#fff;margin:0}.inline{display:flex;align-items:center;gap:8px;margin-top:10px}.inline input{width:96px;margin:0}
+header select{border-color:#fff;margin:0}header button{background:none;border-color:#fff;color:#fff;margin-top:10px;width:100%}.inline{display:flex;align-items:center;gap:8px;margin-top:10px}.inline input{width:96px;margin:0}
 button{font:inherit;font-weight:600;min-height:46px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--tea);outline-offset:2px}
 button.main,.chips [aria-pressed=true],.stars [aria-pressed=true]{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
@@ -30,11 +30,11 @@ button.link{border:0;background:none;color:var(--blue);text-decoration:underline
 .ask{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:8px;align-items:center;max-width:520px;margin-bottom:8px;font-weight:600}.ask button{padding:9px 4px}
 #save{width:100%;max-width:520px}
 .combo{margin-bottom:16px}.combo div:first-child{display:flex;justify-content:space-between;gap:12px}.combo div:first-child span{flex:1}.combo b{white-space:nowrap;flex:none}.track{height:14px;border-radius:7px;background:var(--panel);overflow:hidden;margin:5px 0}.track i{display:block;height:100%;background:var(--blue)}.combo:first-of-type .track i{background:var(--tea)}
-#factors,#log{margin-top:28px}.entry{border-top:1.5px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}.entry p{margin:0;overflow-wrap:anywhere}
+#factors,#log{margin-top:28px}#mine{margin:22px 0 30px}#addtea{width:100%;margin-bottom:12px}.entry{border-top:1.5px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}.entry p{margin:0;overflow-wrap:anywhere}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
 nav button{flex:1;max-width:220px;border-color:transparent;padding:8px 6px;line-height:1.2}nav [aria-current=page]{background:var(--panel);color:var(--blue)}
 #toast{position:fixed;inset:auto 14px calc(80px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;z-index:3}
-@media(max-width:599px){.pick{display:contents}h1,.pick label,header select{grid-column:1/-1}h1{margin-bottom:0}.pick label{margin:0 0 -10px}.top{gap:14px 16px}#zh{grid-area:4/1;align-self:start;margin-top:6px}#count{grid-area:4/1;align-self:end;margin:0 0 18px}#gaiwan{grid-area:4/2;max-width:200px}}
+@media(max-width:599px){.pick{display:contents}h1,.pick label,header select,header button{grid-column:1/-1}header button{margin-top:-4px}h1{margin-bottom:0}.pick label{margin:0 0 -10px}.top{gap:14px 16px}#zh{grid-area:5/1;align-self:start;margin-top:6px}#count{grid-area:5/1;align-self:end;margin:0 0 18px}#gaiwan{grid-area:5/2;max-width:200px}}
 @media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}.nums{gap:8px}}
 .on #steam path{animation:s 2.4s ease-in-out infinite alternate}@keyframes s{to{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.on #steam path{animation:none}}

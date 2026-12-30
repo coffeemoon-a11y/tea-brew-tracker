@@ -17,6 +17,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 |---|---|
 | `teas.js` | Starting points for 17 teas, each with its source |
 | `engine.js` | The rules: reading comments, ranking combinations, suggesting the next brew |
+| `link.js` | Reads a tea's name and type from a product link, and doses from pasted packet text |
 | `app.js`, `index.html`, `style.css` | The page |
 | `sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `test/` | Rule tests, and labelled comments that score the comment reader |
@@ -24,7 +25,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 ## Run and test
 
     python3 -m http.server 8000      # then open http://localhost:8000
-    node --test test/engine.test.js
+    node --test test/*.test.js
     node test/comments.js --show    # scores, and every comment it got wrong. Add --held for the held-back set
 
 ## Known limits
@@ -34,4 +35,5 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 - The app only uses the reader to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
+- Adding a tea from a link reads only the link's own words. A web page may not open a shop's page, and Amazon refuses automated reading. Short links such as `amzn.eu` hold no name, so the person types it.
 - Comments are not shared between people yet.

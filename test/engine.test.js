@@ -74,8 +74,8 @@ test('liked but bitter every time: one change, then back to the best', () => {
   assert.deepEqual([s.from, s.temp], ['best', 100]);
 });
 test('an added green tea starts like the listed ones', () => {
-  const g = D.customTea('my-1', 'x', 'green'); assert.deepEqual([g.temp, g.leaf, g.rinse], [80, 2, false]);
-  assert.equal(D.customTea('my-2', 'x', 'puerh').rinse, true);
+  const g = D.customTea({ id: 'my-1', name: 'x', type: 'green' }); assert.deepEqual([g.temp, g.leaf, g.rinse], [80, 2, false]);
+  assert.equal(D.customTea({ id: 'my-2', name: 'x', type: 'puerh' }).rinse, true);
 });
 test('three good cups rank above one great cup', () => {
   const c = E.combos([brew({ rating: 5, temp: 90 }), brew({ rating: 4.6 }), brew({ rating: 4.6 }), brew({ rating: 4.6 })]);

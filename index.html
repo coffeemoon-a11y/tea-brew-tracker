@@ -17,6 +17,7 @@
       <h1>Tea brew tracker</h1>
       <label for="tea">Tea</label>
       <select id="tea"></select>
+      <button id="addlink">Add a tea from a link</button>
       <p id="zh" lang="zh-Hans"></p>
       <p id="count"></p>
     </div>
@@ -74,15 +75,22 @@
 <section id="more" hidden>
   <div class="cols">
     <div>
+      <h2 id="addhead">Add a tea</h2>
+      <label for="link">Paste a product link</label>
+      <textarea id="link" rows="2" maxlength="5000" autocapitalize="off" spellcheck="false" placeholder="https://"></textarea>
+      <p id="linkout" class="small" aria-live="polite">The app reads the name from the link itself. It cannot open the shop's page. You can also leave this empty and type a name.</p>
+      <label for="newname">Name or brand</label><input id="newname" maxlength="60" autocomplete="off">
+      <label for="newtype">Type</label><select id="newtype"><option value="">Choose a type</option></select>
+      <label for="steps">Brewing instructions, if the page or packet has any</label>
+      <textarea id="steps" rows="2" maxlength="3000" placeholder="3 g per 200 ml, 95°C, 2 minutes"></textarea>
+      <p id="stepsout" class="small" aria-live="polite"></p>
+      <button id="addtea" class="main">Add tea</button><p id="addout" aria-live="polite"></p>
+      <div id="mine"></div>
       <h2 id="waterhelp">Is my water hard or soft?</h2>
       <p>Look up your water company's hardness figure in mg/l of calcium carbonate and type it here. The <a href="https://www.dwi.gov.uk/consumers/learn-more-about-your-water/water-hardness-hard-water/">Drinking Water Inspectorate</a> explains how to find it. For bottled water, use the hardness on its label if it gives one.</p>
       <label class="inline" for="mg">Hardness <input id="mg" type="number" inputmode="numeric" min="0" max="1000"> mg/l</label>
       <p id="mgout" aria-live="polite"></p>
       <p class="small">Soft is up to 100, medium 101 to 200, and hard over 200. These group the inspectorate's five bands into three.</p>
-      <h2>Add your own tea</h2>
-      <label for="newname">Name or brand</label><input id="newname" maxlength="60" autocomplete="off">
-      <label for="newtype">Type</label><select id="newtype"></select>
-      <button id="addtea">Add tea</button><p id="addout" aria-live="polite"></p>
     </div>
     <div>
       <h2>Your brews stay on this phone</h2>
@@ -100,5 +108,5 @@
 </main>
 <nav aria-label="Main"><button data-tab="brew">Brew</button><button data-tab="results">Results</button><button data-tab="more">Water and settings</button></nav>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
-<script src="teas.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="teas.js"></script><script src="engine.js"></script><script src="link.js"></script><script src="app.js"></script>
 </body></html>

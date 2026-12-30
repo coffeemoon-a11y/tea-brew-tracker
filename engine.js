@@ -104,7 +104,7 @@
     if (!mine.length) {
       const elsewhere = combos(brews.filter(b => b.tea === tea.id)).find(c => c.avg >= 4);
       if (elsewhere) return { temp: elsewhere.temp, leaf: elsewhere.leaf, sec: elsewhere.sec, from: 'other', why: 'You liked this with a different pot or water. See if it holds up here.' };
-      return { ...base, from: 'source', why: 'A starting point from a published guide.' };
+      return { ...base, from: 'source', why: tea.pack ? 'A starting point from the instructions you pasted.' : 'A starting point from a published guide.' };
     }
     const top = combos(mine)[0], last = mine[mine.length - 1];
     const best = { temp: top.temp, leaf: top.leaf, sec: top.sec };

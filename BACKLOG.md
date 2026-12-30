@@ -5,6 +5,7 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Fresh test set: 60 labelled comments, half in Chinese. Result: 31 of 60 correct, 24 of 45 faults found, 8 false alarms.
 - [x] Ask, don't assume: when a comment seems to name a fault, show it as a question the person confirms, and count nothing until they do. Half of comments are misread, so a silent guess can send the next brew the wrong way.
 - [x] Review of 29 December, faults that needed no decision: rating saved to the wrong tea, hard water chosen for everyone, same brew offered after a low rating, liked but bitter brews never improved, timer cancelled by a pot change, added green teas.
+- [x] Add a tea by pasting a product link (asked for by the owner, 30 December).
 - [ ] Waiting for the owner's answer: guided temperature test, who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Better comment reader. On 57 real review sentences: 51 correct, 1 false alarm (was 48 and 7).
 - [ ] Automatic checks on every push: rule tests, comment score, phone-size browser test.
