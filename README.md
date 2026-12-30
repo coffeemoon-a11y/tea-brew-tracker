@@ -25,11 +25,13 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 
     python3 -m http.server 8000      # then open http://localhost:8000
     node --test test/engine.test.js
-    node test/comments.js --show    # scores, and every comment it got wrong
+    node test/comments.js --show    # scores, and every comment it got wrong. Add --held for the held-back set
 
 ## Known limits
 
-- The comment reader finds words, not meaning, and it is weak. On 60 fresh comments it read 31 correctly, found 24 of the 45 faults people described, and raised 8 false alarms (29 December 2026). On the 30 comments used to build its word list it reads 29, which shows how misleading that first score was. The fresh comments were written by the same author as the app, so real ones may score differently. So the app only uses it to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
+- The comment reader matches phrases, not meaning. On 57 sentences from real tea reviews, labelled before it was run on them, it read 51 correctly, found 16 of 21 faults and raised 1 false alarm. The first version read 48, found 20 of 21 and raised 7. So it now misses a little more and misleads much less (30 December 2026). The reviews are other people's words, so they are not in this repository.
+- `test/comments-held.json` was written before the reader was rebuilt, but by the same author, and its score (57 of 60) flatters the reader.
+- The app only uses the reader to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Comments are not shared between people yet.

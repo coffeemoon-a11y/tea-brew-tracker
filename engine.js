@@ -10,29 +10,34 @@
   const POT = { small: 'small pot (up to 120 ml)', medium: 'medium pot (121 to 200 ml)', large: 'large pot (over 200 ml)' };
 
   // ---- reading a comment ----
-  const WORDS = {
-    bitter: ['bitter', 'bitterness', '苦'],
-    dry: ['astringent', 'astringency', 'drying', 'mouth dry', 'dry mouth', 'puckering', 'puckery', 'rough', 'harsh', 'tannic', '涩', '澀'],
-    weak: ['weak', 'watery', 'thin', 'bland', 'no flavour', 'no flavor', 'no taste', 'tasteless', 'too light', 'flat', 'like water', 'hardly any taste', 'hardly any flavour', 'could not taste', "couldn't taste", '淡'],
-    strong: ['too strong', 'overpowering', 'too heavy', 'too thick', 'stewed', '太浓', '太濃'],
+  // English is matched word by word, Chinese phrase by phrase. A fault is dropped when its own clause says it is absent, gone,
+  // less than before, or only expected.
+  const EN = {
+    bitter: /\b(bitter\w*|medicinal|like medicine)\b/g,
+    dry: /\b(astringen\w+|puckery|puckering|rough|harsh|tannic|tannins?|sandpaper|chalky|gripp(y|ed)|(mouth|tongue|throat)[- ](\w+ ){0,2}(dry|drying)|dry(ing)?( \w+){0,5} (mouth|tongue|throat)|(was|felt|too|very|bit|slightly|quite|and|little|longer|never|not) dry(ing)?)\b/g,
+    weak: /\b(weak\w*|water(y|ed down)|thin|bland|insipid|tasteless|dull|flat|washed out|too (light|mild)|like (hot )?water|just (hot )?water|(no|little|lack\w*|barely any|hardly any|(did|does|do)(n't| not) have (much|any|enough)|not (much|enough)|needs? more|more) (of )?(flavou?r|taste|body|depth)|(barely|hardly|could not|couldn't|can't) taste|not strong enough)\b/g,
+    strong: /\b((too|way|overly|far) (\w+ )?(strong|intense|heavy|thick|concentrated|much tea)|overpower\w+|overbearing|over-?brewed|over-?steeped|stewed|like tar|stronger than)\b/g,
   };
-  const NEG = /(\bnot|\bno|\bnever|\bwithout|\bisn't|\bwasn't|\baren't|\bdidn't|\bhardly|\bless|\bno longer|不|没|没有|無|无)\s*(\w+\s+){0,2}$/i;
+  const ZH = {
+    bitter: /苦/g,
+    dry: /涩|澀|收敛|锁喉|(舌头|舌面|嘴巴|嘴|口腔|喉咙|喉)[^，。]{0,3}(干|燥)|发干/g,
+    weak: /太淡|偏淡|有点淡|有些淡|淡了|淡得|很淡|寡淡|平淡|没什么味|没什么滋味|没味|没有味|没茶味|水味|像(白)?开水|像水|不够浓|单薄|味道不足|茶味不足|太薄/g,
+    strong: /太浓|太濃|过浓|浓得|有点浓|太重|过重|有点重|酽|太厚/g,
+  };
+  const ABSENT = /\b(no|not|never|without|neither|nor|isn't|wasn't|aren't|weren't|didn't|doesn't|hardly|barely|less|least|free of|expect\w*|worried|afraid|thought)\b|\bn't\b/;
+  const GONE = /^\s*(\w+ ){0,3}(gone|disappear\w*|vanish\w*|fade[sd]?|faded away)\b/;
+  const ZH_ABSENT = /(不(?!太舒|过)|没有?|沒有?|无|無|不再|少了|怕|以为|担心)[^，。]{0,6}$/, ZH_GONE = /^[^，。]{0,4}(没有了|没了|消失|不见|退去|减少)/;
   function readComment(text) {
-    const s = String(text || '').toLowerCase().replace(/[’‘]/g, "'");
-    const found = [];
-    for (const [taste, words] of Object.entries(WORDS)) {
-      let hit = false;
-      for (const w of words) {
-        const latin = /^[a-z]/.test(w);
-        const re = new RegExp(latin ? '\\b' + w + '\\b' : w, 'g');
-        for (let m; (m = re.exec(s));) {
-          const before = s.slice(0, m.index).split(/[.,;!?。，；！？]|\bbut\b/).pop();
-          if (!NEG.test(before)) hit = true;
-        }
+    const s = String(text || '').toLowerCase().replace(/[’‘]/g, "'"), found = new Set();
+    for (const clause of s.split(/[.,;:!?。，；：！？\n]|\bbut\b|\bthen\b|但/)) {
+      for (const [taste, re] of Object.entries(EN)) for (const m of clause.matchAll(re)) {
+        // "not strong enough" and "no flavour" carry their own "no", so only the words before the match can cancel it.
+        if (!ABSENT.test(clause.slice(0, m.index)) && !/^(never|not|longer) dry/.test(m[0]) && !GONE.test(clause.slice(m.index + m[0].length))) found.add(taste);
       }
-      if (hit) found.push(taste);
+      for (const [taste, re] of Object.entries(ZH)) for (const m of clause.matchAll(re))
+        if (!ZH_ABSENT.test(clause.slice(0, m.index)) && !ZH_GONE.test(clause.slice(m.index + m[0].length))) found.add(taste);
     }
-    return found;
+    return Object.keys(EN).filter(x => found.has(x));
   }
   // Only what the person chose or confirmed counts. readComment is a guess, so the page asks about it instead.
   const tastesOf = b => (b.tastes || []).filter(x => x !== 'good');

@@ -24,6 +24,10 @@ test('a comment never moves the suggestion by itself', () => {
   assert.deepEqual(E.suggest(tea, here, [brew({ rating: 2, note: 'a bit bitter' })]), quiet);
   assert.deepEqual(E.tastesOf(brew({ note: 'bitter and weak', tastes: ['good'] })), []);
 });
+test('the reader drops faults that are absent, gone or only expected', () => {
+  for (const t of ['Not a trace of bitterness', 'Astringency was gone with cooler water', 'neither bitter nor weak', '苦味完全没有了', '不苦不涩', '香气淡雅', 'x'.repeat(500), 'dry '.repeat(120)])
+    assert.deepEqual(E.readComment(t), [], t);
+});
 test('a confirmed comment does', () => {
   assert.equal(E.suggest(tea, here, [brew({ rating: 2, note: 'a bit bitter', tastes: ['bitter'] })]).temp, 95);
   assert.deepEqual(E.readComment('not bitter but watery'), ['weak']);
