@@ -1,0 +1,11 @@
+{
+  "name": "tea-brew-tracker",
+  "private": true,
+  "description": "Finds the water, pot and temperature that suit each Chinese tea. The app itself has no dependencies; these are for its tests.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.js",
+    "score": "node test/comments.js --held --show"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

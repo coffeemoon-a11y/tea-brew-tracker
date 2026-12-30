@@ -25,8 +25,12 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 ## Run and test
 
     python3 -m http.server 8000      # then open http://localhost:8000
-    node --test test/*.test.js
-    node test/comments.js --show    # scores, and every comment it got wrong. Add --held for the held-back set
+    npm test                         # rules, link reader, comment scores
+    npm run score                    # comment scores in full, with every miss
+    npm ci && npx playwright install chromium webkit
+    npm run test:browser             # uses the app at phone sizes, in Chrome's and Safari's engines
+
+GitHub runs all of these on every push. Safari's engine on Linux is close to an iPhone, but it is not one.
 
 ## Known limits
 

@@ -8,7 +8,7 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Add a tea by pasting a product link (asked for by the owner, 30 December).
 - [ ] Waiting for the owner's answer: guided temperature test, who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Better comment reader. On 57 real review sentences: 51 correct, 1 false alarm (was 48 and 7).
-- [ ] Automatic checks on every push: rule tests, comment score, phone-size browser test.
+- [x] Automatic checks on every push: rule tests, comment score, phone-size browser test in Chrome's and Safari's engines.
 - [ ] Shared comments: storage design within £10 a month, with checking before a comment appears, a spam limit, a report button and a privacy note. Build and test it locally.
 - [ ] Learn from everyone: once a tea, pot and water group has enough ratings, blend them with the published starting point. Decide the number of ratings with a simulation.
 - [ ] Chinese language option for the whole app.

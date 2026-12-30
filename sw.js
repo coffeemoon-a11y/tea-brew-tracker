@@ -1,5 +1,5 @@
 // Works offline. Network first, so an update shows as soon as the phone is online. Raise V when the file list changes.
-const V = 'tea-v5', FILES = ['./', 'index.html', 'style.css', 'teas.js', 'engine.js', 'link.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+const V = 'tea-v6', FILES = ['./', 'index.html', 'style.css', 'teas.js', 'engine.js', 'link.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('tea-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
