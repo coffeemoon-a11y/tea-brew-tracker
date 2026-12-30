@@ -220,13 +220,14 @@ function shareBrew(b) {
 function drawShare() {
   $('sharebox').hidden = !sharing; $('pickbrew').hidden = $('sharelead').hidden = !!sharing; if (!sharing) return;
   sharing.twist = $('twist').value; $('mycard').replaceChildren(cardView(C.clean(sharing)));
-  const found = C.contact(sharing.twist); $('twistout').textContent = found ? `This looks like ${found}. Remove it before you share the card.` : 'What do you do differently? This is optional.';
+  const found = C.contact(sharing.twist), named = C.contact(sharing.name || '');
+  $('twistout').textContent = named ? `The tea's name looks like it holds ${named}. Add the tea again under another name before you share it.` : found ? `This looks like ${found}. Remove it before you share the card.` : 'What do you do differently? This is optional.';
 }
 $('twist').oninput = drawShare;
 $('pickbrew').onclick = () => { tab('results'); toast(st.brews.length ? 'Press Share next to a brew. Change the tea at the top to see others.' : 'Save a brew first, then share it from here.'); };
 $('sharedrop').onclick = () => { sharing = null; drawShare(); $('pickbrew').focus(); };
 $('send').onclick = async () => {
-  if (C.contact(sharing.twist)) { $('twist').focus(); return; }
+  if (C.contact(sharing.twist) || C.contact(sharing.name || '')) { $('twist').focus(); return; }
   const c = C.clean(sharing), t = cardTea(c), live = !!document.querySelector('link[rel=manifest]');
   const text = `${t.name}: ${c.temp}°C, ${E.grams(c.leaf, c.ml)} g in ${c.ml} ml, ${E.WATER[c.water].toLowerCase()}, first steep ${time(c.sec)}. I gave it ${c.rating} out of 5.` + (c.twist ? `\nMy twist: ${c.twist}` : '')
     + (live ? '\nOpen the card: ' + location.origin + location.pathname : '\nPaste this message under Cards in the tea app: ') + C.pack(c);

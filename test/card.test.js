@@ -14,6 +14,6 @@ test('a broken or hostile card is refused', () => {
 });
 test('hidden characters and length are trimmed', () => { const c = C.unpack(raw([1, 'longjing', 80, 150, 0, 2, 60, 5, 'a\u202Eb\u0000\n c' + 'x'.repeat(500)])); A.ok(c.twist.startsWith('a b c')); A.equal(c.twist.length, 200); });
 test('contact details are noticed, ordinary notes are not', () => {
-  for (const s of ['write to a.b@mail.com', 'see www.shop.cn', 'call 07700 900 123', '微信: teafan88', 'find me @teafan']) A.ok(C.contact(s), s);
-  for (const s of ['5 g, 95°C, then 20, 30, 40 seconds', 'Warm the pot.Then pour high', '先温杯，第二泡 15 秒', 'rinse 2x @ 95']) A.equal(C.contact(s), '', s);
+  for (const s of ['write to a.b@mail.com', 'see www.shop.cn', 'call 07700 900 123', '微信: teafan88', 'find me @teafan', 'I live at SW1A 1AA', 'near ec1a 1bb', 'M11AE']) A.ok(C.contact(s), s);
+  for (const s of ['5 g, 95°C, then 20, 30, 40 seconds', 'Warm the pot.Then pour high', '先温杯，第二泡 15 秒', 'rinse 2x @ 95', 'Sea Dyke AT102A', 'Dayi 7542, 2nd steep at 15 s', 'Ten Ren 913 150g']) A.equal(C.contact(s), '', s);
 });

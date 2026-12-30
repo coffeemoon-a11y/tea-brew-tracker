@@ -30,7 +30,7 @@
     } catch { return null; }
   }
   // Contact details that somebody may not have meant to give to everyone who gets the card.
-  const contact = s => /\S@\S+\.\S/.test(s) ? 'an email address' : /https?:|www\.|\b[\w-]+\.(com|net|org|co|cn|hk|uk|me|io)\b/i.test(s) ? 'a web address' : /(?:\d[\s().-]?){8,}/.test(s) ? 'a phone number' : /(^|\s)@\w{2,}|(微信|wechat|whatsapp|telegram)\s*(号|id)?\s*[:：]/i.test(s) ? 'a contact name' : '';
+  const contact = s => /\S@\S+\.\S/.test(s) ? 'an email address' : /https?:|www\.|\b[\w-]+\.(com|net|org|co|cn|hk|uk|me|io)\b/i.test(s) ? 'a web address' : /(?:\d[\s().-]?){8,}/.test(s) ? 'a phone number' : /\b[A-Z]{1,2}\d[A-Z\d]?\s+\d[A-Z]{2}\b/i.test(s) || /\b[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}\b/.test(s) ? 'a postcode' : /(^|\s)@\w{2,}|(微信|wechat|whatsapp|telegram)\s*(号|id)?\s*[:：]/i.test(s) ? 'a contact name' : '';
   const same = (a, b) => pack(a) === pack(b);
   const api = { clean, pack, unpack, contact, same, TWIST };
   if (typeof module !== 'undefined') module.exports = api; else root.TeaCard = api;
