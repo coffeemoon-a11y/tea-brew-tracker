@@ -4,11 +4,12 @@
 <meta name="claude:search" content="A phone app for brewing Chinese tea. Pick a tea, a pot size and soft or hard water, and it suggests water temperature, leaf and steep time, runs a steep timer, and records how each brew tasted. It then compares combinations and suggests the next one to try. Blue and white porcelain look with a gaiwan whose liquor changes colour. Also a gongfu tea timer, tea journal or brewing log.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Find the water, pot and temperature that suit each Chinese tea.">
+<!--public--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <!--public--><link rel="manifest" href="manifest.webmanifest">
 <!--public--><link rel="apple-touch-icon" href="icon-180.png">
 <!--public--><meta name="apple-mobile-web-app-title" content="Tea brews">
 <meta name="theme-color" content="#1d3f94">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css"></head>
 <body>
 <header>
@@ -98,6 +99,10 @@
       <button id="copy">Copy my brews</button>
       <label for="backup">To restore, paste a copy here</label><textarea id="backup" rows="3"></textarea>
       <button id="restore">Restore</button><p id="bout" aria-live="polite"></p>
+      <button id="wipe">Delete everything on this phone</button>
+      <div id="sure" hidden><p id="surewhat"></p><div class="row"><button id="wipeyes" class="danger">Delete everything</button><button id="wipeno">Keep it</button></div></div>
+      <p id="wipeout" aria-live="polite"></p>
+      <p><a href="privacy.html">Privacy</a></p>
       <h2>How suggestions work</h2>
       <p>The first suggestion comes from a published guide, linked under it. After that, your ratings decide. If a comment seems to name a problem, the app asks you before it counts. If a brew was bitter, dry, weak or too strong, the app changes one thing at a time, so you can tell what made the difference.</p>
       <p>Brews only count together when the tea, the water and the pot size group match. A combination needs two good brews before it is called your best.</p>

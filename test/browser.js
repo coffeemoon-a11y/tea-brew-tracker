@@ -1,11 +1,13 @@
 // Uses the app as a person would, at phone sizes, in Chrome's and Safari's engines. Starts its own server.
 // node test/browser.js            both engines      node test/browser.js chromium     one engine
 const pw = require('playwright'), A = require('node:assert'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
-const ROOT = path.join(__dirname, '..'), TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const ROOT = path.join(__dirname, '..'), TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json', woff2: 'font/woff2' };
+// The real security headers, so a rule that breaks the app fails here first.
+const HEAD = Object.fromEntries(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8').split('\n').filter(l => /^\s+\S/.test(l)).map(l => l.trim().split(/:\s*(.*)/).slice(0, 2)));
 const server = http.createServer((q, r) => {
   const f = path.join(ROOT, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/[\\/]$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': TYPE[path.extname(f).slice(1)] || 'text/plain' }).end(fs.readFileSync(f));
+  r.writeHead(200, { ...HEAD, 'content-type': TYPE[path.extname(f).slice(1)] || 'text/plain' }).end(fs.readFileSync(f));
 });
 const small = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
 const SCREENS = { chromium: { pixel: pw.devices['Pixel 7'], small, wide: { viewport: { width: 1100, height: 800 } } }, webkit: { iphone: pw.devices['iPhone 14'], iphoneSE: pw.devices['iPhone SE'] } };
@@ -40,6 +42,13 @@ const CHECKS = {
     await p.fill('#link', ''); await p.fill('#newname', '<img src=x onerror=alert(1)>'); await p.selectOption('#newtype', 'green'); await p.click('#addtea'); A.equal(await p.locator('body img').count(), 0);
     await h.tab(3); await p.click('#mine .entry button >> nth=0'); A.equal((await h.saved()).custom.length, 1); await p.click('#undo'); A.equal((await h.saved()).custom.length, 2);
   },
+  async 'delete everything asks first, then leaves nothing'(p, h) {
+    await h.water(1); await h.star(5); await p.fill('#note', 'mine'); await p.click('#save'); await h.star(3); await p.fill('#note', 'half written'); await h.tab(3);
+    await p.click('#wipe'); A.match(await p.locator('#surewhat').innerText(), /1 brew and 0 teas/); await p.click('#wipeno'); A.equal((await h.saved()).brews.length, 1);
+    await p.click('#wipe'); await p.click('#wipeyes'); A.match(await p.locator('#wipeout').innerText(), /deleted/); A.equal(await p.evaluate(() => localStorage.length), 0); await h.fits();
+    A.equal(await p.inputValue('#note'), ''); await p.reload(); A.equal(await p.locator('#count').innerText(), 'No brews saved yet');
+    await h.tab(3); await p.click('a[href="privacy.html"]'); A.equal(await p.locator('h1').innerText(), 'Privacy'); await h.fits(); A.ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Figtree'))));
+  },
   async 'a copy of the brews restores them'(p, h) {
     await h.water(2); await h.star(5); await p.click('#save'); const copy = JSON.stringify(await h.saved());
     await p.evaluate(() => localStorage.clear()); await p.reload(); await h.tab(3); await p.fill('#backup', copy); await p.click('#restore'); A.match(await p.locator('#bout').innerText(), /^1 brew added/);
@@ -60,8 +69,9 @@ async function offline(browser, url) {
       for (const [name, check] of Object.entries(CHECKS)) {
         const c = await browser.newContext({ ...opts, serviceWorkers: 'block', colorScheme: size === 'pixel' ? 'dark' : 'light' }), p = await c.newPage(), errors = [];
         p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(String(e)));
-        // The font is a nicety; checks must not wait on another company's server.
-        await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+        // Nothing may leave the app: no other site, and nothing typed in the address.
+        p.on('request', r => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && (u.origin + '/' !== url || u.search || r.method() !== 'GET')) errors.push('sent to ' + u.href); });
+        p.on('console', m => { if (/content security policy/i.test(m.text())) errors.push(m.text()); });
         const h = { water: n => p.click(`#waters button:nth-child(${n})`), star: n => p.click(`#stars button:nth-child(${n})`), tab: n => p.click(`nav button:nth-child(${n})`), toast: () => p.locator('#toast span').innerText(),
           saved: () => p.evaluate(() => JSON.parse(localStorage.getItem('teabrew.v1'))), fits: async () => A.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'page is wider than the screen') };
         try { await p.goto(url); await p.waitForSelector('.num'); await h.fits(); await check(p, h); A.deepEqual(errors, []); note(`${engine} ${size}: ${name}`); } catch (e) { note(`${engine} ${size}: ${name}`, e); }

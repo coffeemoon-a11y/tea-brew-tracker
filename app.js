@@ -258,6 +258,21 @@ $('restore').onclick = () => {
   $('bout').textContent = extra.length + (extra.length === 1 ? ' brew' : ' brews') + ' added.';
 };
 
+$('wipe').onclick = () => {
+  const n = st.brews.length, m = st.custom.length, count = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  $('surewhat').textContent = `This deletes ${count(n, 'brew', 'brews')} and ${count(m, 'tea', 'teas')} you added. It cannot be undone, so copy your brews first if you want to keep them.`;
+  $('sure').hidden = false; $('wipe').hidden = true; $('wipeout').textContent = ''; $('wipeno').focus();
+};
+$('wipeno').onclick = () => { $('sure').hidden = true; $('wipe').hidden = false; $('wipe').focus(); };
+$('wipeyes').onclick = () => {
+  let gone = true; try { localStorage.removeItem(KEY); } catch { gone = false; }
+  st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], v: 2 };
+  drafts.clear(); rating = 0; picked.clear(); refused.clear(); undoFn = null; $('toast').hidden = true;
+  for (const i of ['note', 'backup', 'mg']) $(i).value = ''; $('mgout').textContent = $('bout').textContent = '';
+  clearForm(); drawTeas(); setup(); replan(true); drawRate(); $('wipeno').onclick();
+  $('wipeout').textContent = gone ? 'Everything is deleted.' : 'This browser would not delete it. Clear this site in your browser settings instead.';
+};
+
 let undoFn = null, tt = 0;
 function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
 $('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
@@ -282,9 +297,6 @@ function boot(d) {
   if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); refused = new Set(d.refused || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
   drawRate();
   if (d?.add?.some(Boolean)) ['link', 'newname', 'newtype', 'steps'].forEach((i, n) => $(i).value = d.add[n]);
-  // On Android the installed app appears in the Share menu, and opens with the shared product here.
-  const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean);
-  if (shared.length) { $('link').value = [...new Set(shared)].join(' '); readForm(); tab('more', 'addhead'); history.replaceState(null, '', location.pathname); }
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => { });

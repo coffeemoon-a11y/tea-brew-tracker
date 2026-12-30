@@ -6,6 +6,8 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Ask, don't assume: when a comment seems to name a fault, show it as a question the person confirms, and count nothing until they do. Half of comments are misread, so a silent guess can send the next brew the wrong way.
 - [x] Review of 29 December, faults that needed no decision: rating saved to the wrong tea, hard water chosen for everyone, same brew offered after a low rating, liked but bitter brews never improved, timer cancelled by a pot change, added green teas.
 - [x] Add a tea by pasting a product link (asked for by the owner, 30 December).
+- [x] Privacy: own font file, strict browser rules, delete button, privacy page.
+- [ ] Before release: the owner fills in the name and contact on privacy.html, and the host must apply `_headers`.
 - [ ] Waiting for the owner's answer: guided temperature test, who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Better comment reader. On 57 real review sentences: 51 correct, 1 false alarm (was 48 and 7).
 - [x] Automatic checks on every push: rule tests, comment score, phone-size browser test in Chrome's and Safari's engines.

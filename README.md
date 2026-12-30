@@ -9,7 +9,7 @@ A web app for finding the water temperature, pot size and water hardness that su
 3. Time each steep, then rate the brew and add a comment.
 4. The next suggestion follows your ratings. It changes one thing at a time.
 
-Suggestions come from fixed rules in `engine.js`, not from an AI model, so the same brews always give the same answer. Brews stay in the browser. There are no accounts and no tracking.
+Suggestions come from fixed rules in `engine.js`, not from an AI model, so the same brews always give the same answer. Brews stay in the browser. There are no accounts and no tracking, and the page contacts no other site. `_headers` holds the security rules for the host.
 
 ## Files
 
