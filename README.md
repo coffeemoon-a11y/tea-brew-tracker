@@ -19,6 +19,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 | `engine.js` | The rules: reading comments, ranking combinations, suggesting the next brew |
 | `link.js` | Reads a tea's name and type from a product link, and doses from pasted packet text |
 | `card.js` | Packs one brew into a link, and checks any card before it is shown |
+| `lang.js`, `zh.js` | English, Traditional and Simplified Chinese. `zh.js` is made by `npm run zh` from `tools/zh-source.js` |
 | `app.js`, `index.html`, `style.css` | The page |
 | `sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `test/` | Rule tests, and labelled comments that score the comment reader |
@@ -41,4 +42,5 @@ GitHub runs all of these on every push. Safari's engine on Linux is close to an 
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Adding a tea from a link reads only the link's own words. A web page may not open a shop's page, and Amazon refuses automated reading. Short links such as `amzn.eu` hold no name, so the person types it.
+- The Chinese was written by Claude and turned into Traditional characters by OpenCC with a list of corrections. No fluent reader has checked it yet. Notes on brew cards stay in the language they were written in.
 - Brew cards pass from person to person as links. There is no public list of cards, and nothing is stored online. A card's text has not been checked by anyone, so the app shows it as plain text only.

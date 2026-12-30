@@ -15,7 +15,7 @@
 <header>
   <div class="wrap top">
     <div class="pick">
-      <h1>Tea brew tracker</h1>
+      <div id="title"><h1>Tea brew tracker</h1><select id="lang" aria-label="Language 語言"><option value="en" lang="en">English</option><option value="hant" lang="zh-Hant">繁體中文</option><option value="hans" lang="zh-Hans">简体中文</option></select></div>
       <label for="tea">Tea</label>
       <select id="tea"></select>
       <button id="addlink">Add a tea from a link</button>
@@ -108,7 +108,7 @@
       <textarea id="link" rows="2" maxlength="5000" autocapitalize="off" spellcheck="false" placeholder="https://"></textarea>
       <p id="linkout" class="small" aria-live="polite">The app reads the name from the link itself. It cannot open the shop's page. You can also leave this empty and type a name.</p>
       <label for="newname">Name or brand</label><input id="newname" maxlength="60" autocomplete="off">
-      <label for="newtype">Type</label><select id="newtype"><option value="">Choose a type</option></select>
+      <label for="newtype">Type</label><select id="newtype"></select>
       <label for="steps">Brewing instructions, if the page or packet has any</label>
       <textarea id="steps" rows="2" maxlength="3000" placeholder="3 g per 200 ml, 95°C, 2 minutes"></textarea>
       <p id="stepsout" class="small" aria-live="polite"></p>
@@ -129,7 +129,7 @@
       <button id="wipe">Delete everything on this phone</button>
       <div id="sure" hidden><p id="surewhat"></p><div class="row"><button id="wipeyes" class="danger">Delete everything</button><button id="wipeno">Keep it</button></div></div>
       <p id="wipeout" aria-live="polite"></p>
-      <p><a href="privacy.html">Privacy</a></p>
+      <p><a id="privacy" href="privacy.html">Privacy</a></p>
       <h2>How suggestions work</h2>
       <p>The first suggestion comes from a published guide, linked under it. After that, your ratings decide. If a comment seems to name a problem, the app asks you before it counts. If a brew was bitter, dry, weak or too strong, the app changes one thing at a time, so you can tell what made the difference.</p>
       <p>Brews only count together when the tea, the water and the pot size group match. A combination needs two good brews before it is called your best.</p>
@@ -140,5 +140,5 @@
 </main>
 <nav aria-label="Main"><button data-tab="brew">Brew</button><button data-tab="results">Results</button><button data-tab="cards">Cards</button><button data-tab="more">Settings</button></nav>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
-<script src="teas.js"></script><script src="engine.js"></script><script src="link.js"></script><script src="card.js"></script><script src="app.js"></script>
+<script src="zh.js"></script><script src="lang.js"></script><script src="teas.js"></script><script src="engine.js"></script><script src="link.js"></script><script src="card.js"></script><script src="app.js"></script>
 </body></html>

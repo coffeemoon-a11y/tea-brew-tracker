@@ -17,7 +17,8 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Automatic checks on every push: rule tests, comment score, phone-size browser test in Chrome's and Safari's engines.
 - [ ] Shared comments: storage design within £10 a month, with checking before a comment appears, a spam limit, a report button and a privacy note. Build and test it locally.
 - [ ] Learn from everyone: once a tea, pot and water group has enough ratings, blend them with the published starting point. Decide the number of ratings with a simulation.
-- [ ] Chinese language option for the whole app.
+- [x] Chinese language option for the whole app, in Traditional and Simplified characters.
+- [ ] Have a fluent reader check the Chinese wording.
 - [ ] More teas and brands, each with a source that was opened and read.
 - [ ] Accessibility check: screen reader labels, contrast, large text.
 - [ ] MCP tool that gives a suggestion and explains it from the same rules.

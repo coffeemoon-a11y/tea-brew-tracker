@@ -57,6 +57,19 @@ const CHECKS = {
     await p.evaluate(x => { location.hash = x; }, other); await p.click('#opened button:text("Brew this")'); A.equal(await p.locator('.num b').first().innerText(), '90°C'); A.equal((await h.saved()).custom[0].name, 'Village Oolong');
     await h.tab(3); A.ok(await p.locator('#sample').isHidden()); await p.fill('#cardin', '#brew=abc'); A.match(await p.locator('#cardout').innerText(), /no complete card/);
   },
+  async 'the whole app works in Chinese, and remembers it'(p, h) {
+    await h.star(3); await p.fill('#note', '苦澀'); await p.selectOption('#lang', 'hant');
+    A.equal(await p.locator('#save').innerText(), '儲存這次沖泡'); A.equal(await p.inputValue('#note'), '苦澀'); A.equal(await p.locator('.ask').count(), 2); A.equal(await p.locator('#stars [aria-pressed=true]').count(), 1);
+    // Every word a person sees must be Chinese, apart from links to English pages, units and names.
+    const english = () => p.evaluate(() => [...document.querySelectorAll('main *, nav *, #toast *, #count, header label, header button')].filter(e => e.checkVisibility() && !e.closest('a, svg, select')).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data)).filter(t => /[A-Za-z]{3}/.test(t.replace(/iPhone|Android|Safari|Chrome|https|Barista Hustle|Da Hong Pao|a@b.com|shop.example|Ten Ren 913 King's Tea/g, ''))));
+    const check = async () => { A.deepEqual(await english(), []); await h.fits(); };
+    await check(); await p.click('#save'); await p.click('.ask button'); await p.click('.ask button'); await p.click('#save'); A.match(await h.toast(), /水/); await h.water(3); await p.click('#save'); await check();
+    await h.tab(2); await check(); await p.click('#log .entry button >> nth=0'); await check(); await p.fill('#twist', 'a@b.com'); await check(); await p.click('#sharedrop'); await p.click('#sample'); await check(); await p.fill('#cardin', 'x'); await check();
+    await h.tab(4); await check(); await p.fill('#link', 'https://shop.example/products/凍頂烏龍'); A.equal(await p.inputValue('#newtype'), 'oolong'); await p.fill('#steps', '每200毫升3克，95度，2分鐘'); await check(); await p.click('#wipe'); await check(); await p.click('#wipeno'); await p.fill('#mg', '250'); await check();
+    await p.reload(); A.equal(await p.locator('html').getAttribute('lang'), 'zh-Hant'); A.match(await p.locator('#why').innerText(), /試試/); await p.selectOption('#lang', 'hans'); A.match(await p.locator('#why').innerText(), /试试/);
+    A.deepEqual(await p.evaluate(() => [...TeaLang.missing]), []); A.ok(await p.evaluate(() => !!TeaLang)); await h.tab(4); await p.click('#privacy'); A.equal(await p.locator('h1').innerText(), '隐私'); await h.fits(); await p.goBack();
+    await p.selectOption('#lang', 'en'); A.equal(await p.locator('#save').textContent(), 'Save this brew'); A.equal(await p.locator('#addhead').textContent(), 'Add a tea'); A.equal(await p.locator('nav button').first().innerText(), 'Brew');
+  },
   async 'delete everything asks first, then leaves nothing'(p, h) {
     await h.water(1); await h.star(5); await p.fill('#note', 'mine'); await p.click('#save'); await h.star(3); await p.fill('#note', 'half written'); await h.tab(4);
     await p.click('#wipe'); A.match(await p.locator('#surewhat').innerText(), /1 brew, 0 teas you added and 0 cards/); await p.click('#wipeno'); A.equal((await h.saved()).brews.length, 1);
