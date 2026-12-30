@@ -139,7 +139,12 @@
     return out;
   }
   const grams = (leaf, ml) => Math.round(leaf * ml / 10) / 10;
-  const steepSec = (first, add, i) => first + add * i;
+  // When a guide lists each steep, the times past its list keep growing by the last step it gave.
+  function steepSec(first, add, i) {
+    if (!Array.isArray(add)) return first + add * i;
+    const at = add[Math.min(i, add.length) - 1] ?? 0, grow = add.length > 1 ? Math.max(0, add.at(-1) - add.at(-2)) : 0;
+    return Math.max(3, first + at + Math.max(0, i - add.length) * grow);
+  }
   function validBrew(b) {
     return !!b && typeof b === 'object' && typeof b.id === 'string' && typeof b.tea === 'string' && Object.hasOwn(WATER, b.water) &&
       [[b.temp, 50, 100], [b.ml, 30, 2000], [b.leaf, .1, 20], [b.sec, 1, 3600], [b.rating, 1, 5], [b.at, 0, 9e15]]

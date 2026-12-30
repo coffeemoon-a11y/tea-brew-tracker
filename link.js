@@ -4,13 +4,16 @@
   const KINDS = [
     ['puerh', /pu[\s-]?'?erh?\b|\bpuer\b|\bsheng\b|\bshou (cha|puer)|\btuo ?cha\b|普洱|沱茶|生茶|熟茶/i],
     ['dark', /\bliu ?bao\b|\bhei ?cha\b|\bfu (brick|zhuan)\b|\bdark tea\b|六堡|黑茶|茯砖/i],
-    ['oolong', /\boolong\b|\bwu ?long\b|tie ?gu?an ?yin|\bda ?hong ?pao\b|\bdan ?cong\b|\bshui ?xian\b|\brou ?gui\b|\bali ?shan\b|\bdong ?ding\b|\btung ting\b|\bmilk oolong\b|乌龙|烏龍|铁观音|大红袍|单丛|水仙|肉桂|岩茶/i],
+    ['oolong', /\boolong\b|\bwu ?long\b|tie ?gu?an ?yin|\bda ?hong ?pao\b|\bdan ?cong\b|\bshui ?xian\b|\brou ?gui\b|\bali ?shan\b|\bdong ?ding\b|\btung ting\b|\bmilk oolong\b|乌龙|烏龍|铁观音|大红袍|单丛|水仙|肉桂|岩茶|\boriental beauty\b|东方美人|鸭屎香|\bya ?shi xiang\b|\bduck shit\b|冻顶|茶王/i],
     ['white', /\bwhite (tea|peony)\b|\bsilver needle|\bbai ?(mu ?dan|hao)\b|\bshou ?mei\b|白茶|白毫银针|白牡丹|寿眉/i],
-    ['green', /\bgreen\b|\blong ?jing\b|\bdragon ?well\b|\bbi ?luo ?chun\b|\bmao ?feng\b|\bgunpowder\b|\bmao ?jian\b|绿茶|綠茶|龙井|碧螺春|毛峰|毛尖/i],
-    ['black', /\bblack tea\b|\bred tea\b|\bkeemun\b|\bqimen\b|\bdian ?hong\b|\blapsang\b|\bjin ?jun ?mei\b|\bhong ?cha\b|红茶|紅茶|祁门|滇红|正山小种|金骏眉/i],
+    ['green', /\bgreen\b|\blong ?jing\b|\bdragon ?well\b|\bbi ?luo ?chun\b|\bmao ?feng\b|\bgunpowder\b|\bmao ?jian\b|绿茶|綠茶|龙井|碧螺春|毛峰|毛尖|\bhou ?kui\b|猴魁|\bjasmine\b|茉莉/i],
+    ['black', /\bblack tea\b|\bred tea\b|\bkeemun\b|\bqimen\b|\bdian ?hong\b|\blapsang\b|\bjin ?jun ?mei\b|\bhong ?cha\b|红茶|紅茶|祁门|滇红|正山小种|金骏眉|\bruby (#|no\.? ?)?18\b|\bred jade\b|红玉/i],
   ];
   // A product that names a tea in the list starts from that tea's guide instead of the general one for its type.
   const LIKE = [
+    ['huangshan-maofeng', /\bhuang ?shan ?mao ?feng\b|黄山毛峰/i], ['xinyang-maojian', /\bxin ?yang ?mao ?jian\b|信阳毛尖/i], ['taiping-houkui', /\btai ?ping ?hou ?kui\b|猴魁/i], ['jasmine-pearls', /\bjasmine (dragon |phoenix )*pearls?\b|茉莉龙珠/i],
+    ['alishan', /\bali ?shan\b|阿里山/i], ['dong-ding', /\bdong ?ding\b|\btung ting\b|冻顶/i], ['oriental-beauty', /\boriental beauty\b|\bdong ?fang ?mei ?ren\b|东方美人/i], ['ten-ren-913', /(ten ?ren|天仁|king'?s).*\b913|\b913\b.*(king'?s|茶王)|913茶王/i],
+    ['rou-gui', /\brou ?gui\b|肉桂/i], ['ya-shi-xiang', /\bya ?shi( ?xiang)?\b|\bduck shit\b|鸭屎香/i], ['ruby-18', /\bruby (#|no\.? ?)?18\b|\bred jade\b|红玉|台茶18/i],
     ['longjing', /\blong ?jing\b|\bdragon ?well\b|龙井/i], ['biluochun', /\bbi ?luo ?chun\b|碧螺春/i], ['silver-needle', /\bsilver needle|白毫银针/i],
     ['bai-mudan', /\bwhite peony\b|\bbai ?mu ?dan\b|白牡丹/i], ['shou-mei', /\bshou ?mei\b|寿眉/i], ['tieguanyin', /tie ?gu?an ?yin|铁观音/i],
     ['da-hong-pao', /\bda ?hong ?pao\b|大红袍/i], ['mi-lan', /\bmi ?lan( ?xiang)?\b|蜜兰香/i], ['keemun', /\bkeemun\b|\bqimen\b|祁门/i],

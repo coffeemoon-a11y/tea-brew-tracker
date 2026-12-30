@@ -19,7 +19,7 @@ Take the top open item, finish it with tests, then tick it.
 - [ ] Learn from everyone: once a tea, pot and water group has enough ratings, blend them with the published starting point. Decide the number of ratings with a simulation.
 - [x] Chinese language option for the whole app, in Traditional and Simplified characters.
 - [ ] Have a fluent reader check the Chinese wording.
-- [ ] More teas and brands, each with a source that was opened and read.
+- [x] More teas and brands, each with a source that was opened and read: 10 added on 30 December, 28 in all.
 - [ ] Accessibility check: screen reader labels, contrast, large text.
 - [ ] MCP tool that gives a suggestion and explains it from the same rules.
 - [ ] Case study: problem, evidence, decisions, limits.

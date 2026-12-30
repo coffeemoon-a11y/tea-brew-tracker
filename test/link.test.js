@@ -22,7 +22,7 @@ test('things that are not web links are refused', () => {
 });
 test('listed teas are recognised, and every one exists', () => {
   assert.equal(L.likeOf('Organic Dragon Well 50g'), 'longjing'); assert.equal(L.likeOf('Tie Guan Yin'), 'tieguanyin'); assert.equal(L.likeOf('Taiwan Master Oolong'), '');
-  for (const n of ['long jing', 'bi luo chun', 'silver needle', 'white peony', 'shou mei', 'tieguanyin', 'da hong pao', 'mi lan', 'keemun', 'dian hong', 'lapsang', 'jin jun mei', 'liu bao']) assert.ok(D.TEAS.some(t => t.id === L.likeOf(n)), n);
+  for (const n of ['long jing', 'bi luo chun', 'silver needle', 'white peony', 'shou mei', 'tieguanyin', 'da hong pao', 'mi lan', 'keemun', 'dian hong', 'lapsang', 'jin jun mei', 'liu bao', 'huangshan mao feng', 'xinyang maojian', 'taiping houkui', 'jasmine dragon pearls', 'ali shan', 'dong ding', 'oriental beauty', 'ten ren 913', 'rou gui', 'ya shi xiang', 'ruby 18']) assert.ok(D.TEAS.some(t => t.id === L.likeOf(n)), n);
 });
 test('packet instructions', () => {
   const cases = [['3g per 200ml, 95°C, 2-3 minutes', { temp: 95, leaf: 1.5, first: 120 }], ['Use 5 g of tea with 100 ml water at 100°C. Steep 10 seconds.', { temp: 100, leaf: 5, first: 10 }],
@@ -34,4 +34,9 @@ test('an added tea uses the packet, then the listed tea, then its type', () => {
   const t = D.customTea({ id: 'my-1', name: 'x', type: 'oolong', like: 'da-hong-pao', temp: 95 });
   assert.deepEqual([t.temp, t.leaf, t.pack], [95, 4, true]);
   assert.equal(D.customTea({ id: 'my-1', name: 'x', type: 'oolong' }).leaf, 4.5);
+});
+
+test('Taiwanese and scented teas are recognised, and near names are not mixed up', () => {
+  assert.equal(L.likeOf('天仁茗茶 913茶王'), 'ten-ren-913'); assert.equal(L.kindOf('天仁茗茶 913茶王'), 'oolong'); assert.equal(L.likeOf('Ten Ren 919 Kings Tea'), '');
+  assert.equal(L.kindOf('Jasmine Oolong'), 'oolong'); assert.equal(L.kindOf('Jasmine Silver Needle'), 'white'); assert.equal(L.kindOf('Red Jade Ruby 18'), 'black'); assert.equal(L.likeOf('Ruby Red Keemun'), 'keemun');
 });

@@ -15,7 +15,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 
 | File | What it holds |
 |---|---|
-| `teas.js` | Starting points for 18 teas, each with its source |
+| `teas.js` | Starting points for 28 teas, each with its source |
 | `engine.js` | The rules: reading comments, ranking combinations, suggesting the next brew |
 | `link.js` | Reads a tea's name and type from a product link, and doses from pasted packet text |
 | `card.js` | Packs one brew into a link, and checks any card before it is shown |

@@ -6,7 +6,9 @@ const brew = o => ({ id: 'b' + ++n, tea: tea.id, temp: 100, ml: 100, water: 'har
 
 test('every tea has a usable starting point and an https source', () => {
   for (const t of D.TEAS) {
-    assert.ok(t.temp >= 70 && t.temp <= 100 && t.leaf > 0 && t.first > 0 && t.add > 0, t.id);
+    assert.ok(t.temp >= 70 && t.temp <= 100 && t.leaf > 0 && t.first > 0, t.id);
+    // Every steep the guide covers, and a few after, must be a sensible length.
+    for (let i = 0; i < 12; i++) { const x = E.steepSec(t.first, t.add, i); assert.ok(x >= 3 && x <= 1200, t.id + ' steep ' + i); }
     assert.match(t.src[1], /^https:\/\//); assert.match(t.liquor, /^#[0-9a-f]{6}$/);
   }
   assert.equal(new Set(D.TEAS.map(t => t.id)).size, D.TEAS.length);
@@ -92,4 +94,10 @@ test('water bands follow the inspectorate edges', () => {
 });
 test('bad backups are refused', () => {
   assert.ok(!E.validBrew({ ...brew({}), temp: '100' })); assert.ok(!E.validBrew(null)); assert.ok(!E.validBrew({ ...brew({}), water: 'constructor' }));
+});
+
+test('a guide that lists each steep is followed, then carried on', () => {
+  const times = (id, n) => { const t = D.TEAS.find(x => x.id === id); return Array.from({ length: n }, (_, i) => E.steepSec(t.first, t.add, i)); };
+  assert.deepEqual(times('alishan', 6), [65, 40, 50, 60, 70, 80]); assert.deepEqual(times('ruby-18', 5), [40, 30, 30, 40, 50]); assert.deepEqual(times('jasmine-pearls', 6), [40, 30, 30, 40, 50, 60]);
+  assert.deepEqual(times('ya-shi-xiang', 6), [15, 15, 15, 20, 25, 30]); assert.deepEqual(times('longjing', 3), [120, 180, 240]);
 });
