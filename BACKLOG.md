@@ -7,6 +7,10 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Review of 29 December, faults that needed no decision: rating saved to the wrong tea, hard water chosen for everyone, same brew offered after a low rating, liked but bitter brews never improved, timer cancelled by a pot change, added green teas.
 - [x] Add a tea by pasting a product link (asked for by the owner, 30 December).
 - [x] Privacy: own font file, strict browser rules, delete button, privacy page.
+- [x] Brew cards: share one brew with a personal twist by link, open it, try it in your own pot, keep it.
+- [x] Ten Ren 913 King's Tea.
+- [ ] Public list of brew cards, checked before they appear, in English and Chinese. Waits for the owner's decision on storage and rules.
+- [ ] Page of sellers that ship to the UK. Waits for the owner to choose from the list.
 - [ ] Before release: the owner fills in the name and contact on privacy.html, and the host must apply `_headers`.
 - [ ] Waiting for the owner's answer: guided temperature test, who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Better comment reader. On 57 real review sentences: 51 correct, 1 false alarm (was 48 and 7).

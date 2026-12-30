@@ -15,9 +15,10 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 
 | File | What it holds |
 |---|---|
-| `teas.js` | Starting points for 17 teas, each with its source |
+| `teas.js` | Starting points for 18 teas, each with its source |
 | `engine.js` | The rules: reading comments, ranking combinations, suggesting the next brew |
 | `link.js` | Reads a tea's name and type from a product link, and doses from pasted packet text |
+| `card.js` | Packs one brew into a link, and checks any card before it is shown |
 | `app.js`, `index.html`, `style.css` | The page |
 | `sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `test/` | Rule tests, and labelled comments that score the comment reader |
@@ -40,4 +41,4 @@ GitHub runs all of these on every push. Safari's engine on Linux is close to an 
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Adding a tea from a link reads only the link's own words. A web page may not open a shop's page, and Amazon refuses automated reading. Short links such as `amzn.eu` hold no name, so the person types it.
-- Comments are not shared between people yet.
+- Brew cards pass from person to person as links. There is no public list of cards, and nothing is stored online. A card's text has not been checked by anyone, so the app shows it as plain text only.

@@ -27,7 +27,7 @@ const CHECKS = {
     await p.selectOption('#tea', 'da-hong-pao'); A.equal(await p.inputValue('#note'), 'lovely'); await p.click('#save');
     A.deepEqual((await h.saved()).brews.map(b => [b.tea, b.note, b.water]), [['da-hong-pao', 'lovely', 'soft']]);
     await p.reload(); await h.tab(2); A.equal(await p.locator('#log .entry').count(), 1); await h.fits();
-    await p.click('#log .entry button'); A.equal(await p.locator('#log .entry').count(), 0); await p.click('#undo'); A.equal(await p.locator('#log .entry').count(), 1);
+    await p.click('#log .entry button:text("Delete")'); A.equal(await p.locator('#log .entry').count(), 0); await p.click('#undo'); A.equal(await p.locator('#log .entry').count(), 1);
   },
   async 'the timer survives a pot change, and counts steeps'(p, h) {
     await p.click('[data-b="sec-1"]'); await p.click('#go'); await p.click('#pots button:nth-child(6)'); A.equal(await p.locator('#go').innerText(), 'Stop');
@@ -40,18 +40,33 @@ const CHECKS = {
     A.equal(await p.locator('.num b').first().innerText(), '95°C'); A.equal(await p.locator('#source a').first().getAttribute('href'), 'https://www.amazon.co.uk/dp/B08V58D849');
     await p.click('#addlink'); await p.fill('#link', 'https://www.amazon.co.uk/dp/B08V58D849?tag=x'); await p.click('#addtea'); A.equal((await h.saved()).custom.length, 1);
     await p.fill('#link', ''); await p.fill('#newname', '<img src=x onerror=alert(1)>'); await p.selectOption('#newtype', 'green'); await p.click('#addtea'); A.equal(await p.locator('body img').count(), 0);
-    await h.tab(3); await p.click('#mine .entry button >> nth=0'); A.equal((await h.saved()).custom.length, 1); await p.click('#undo'); A.equal((await h.saved()).custom.length, 2);
+    await h.tab(4); await p.click('#mine .entry button >> nth=0'); A.equal((await h.saved()).custom.length, 1); await p.click('#undo'); A.equal((await h.saved()).custom.length, 2);
+  },
+  async 'a brew card is shared, opened, tried and kept'(p, h) {
+    await p.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.sent = d.text; } }); });
+    await h.tab(3); await p.click('#sample'); A.match(await p.locator('#opened').innerText(), /Ten Ren 913/); await h.fits(); await h.tab(1);
+    await h.water(3); await h.star(5); await p.fill('#note', 'private note'); await p.click('#save'); await h.tab(2); await p.click('#log .entry button:text("Share")');
+    await p.fill('#twist', 'mail me at a@b.com'); await p.click('#send'); A.match(await p.locator('#twistout').innerText(), /email address/); A.equal(await p.evaluate(() => window.sent), undefined);
+    await p.fill('#twist', '先温杯 <img src=x>'); await h.fits(); await p.click('#send'); A.match(await p.locator('#sendout').innerText(), /shared/);
+    const sent = await p.evaluate(() => window.sent); A.ok(!sent.includes('private note')); const link = sent.match(/http\S+#brew=\S+/)[0];
+    await p.evaluate(() => localStorage.clear()); await p.goto('about:blank'); await p.goto(link); A.equal(await p.locator('#opened blockquote').innerText(), '先温杯 <img src=x>'); A.equal(await p.locator('body img').count(), 0);
+    A.ok(!p.url().includes('brew=')); await h.fits(); await p.click('#opened button:text("Keep card")'); A.equal((await h.saved()).cards.length, 1); await h.fits();
+    await p.click('#kept button:text("Brew this")'); await p.click('#pots button:nth-child(6)'); A.match(await p.locator('#why').innerText(), /From a card, made in 100 ml with hard water/);
+    await h.water(1); A.match(await p.locator('#why').innerText(), /water is different/); await h.star(4); await p.click('#save'); A.equal((await h.saved()).brews[0].ml, 200); A.ok(!/From a card/.test(await p.locator('#why').innerText()));
+    const other = require('../card.js').pack({ name: 'Village Oolong', type: 'oolong', temp: 90, ml: 100, water: 'soft', leaf: 5, sec: 25, rating: 4, twist: '' });
+    await p.evaluate(x => { location.hash = x; }, other); await p.click('#opened button:text("Brew this")'); A.equal(await p.locator('.num b').first().innerText(), '90°C'); A.equal((await h.saved()).custom[0].name, 'Village Oolong');
+    await h.tab(3); A.ok(await p.locator('#sample').isHidden()); await p.fill('#cardin', '#brew=abc'); A.match(await p.locator('#cardout').innerText(), /no complete card/);
   },
   async 'delete everything asks first, then leaves nothing'(p, h) {
-    await h.water(1); await h.star(5); await p.fill('#note', 'mine'); await p.click('#save'); await h.star(3); await p.fill('#note', 'half written'); await h.tab(3);
-    await p.click('#wipe'); A.match(await p.locator('#surewhat').innerText(), /1 brew and 0 teas/); await p.click('#wipeno'); A.equal((await h.saved()).brews.length, 1);
+    await h.water(1); await h.star(5); await p.fill('#note', 'mine'); await p.click('#save'); await h.star(3); await p.fill('#note', 'half written'); await h.tab(4);
+    await p.click('#wipe'); A.match(await p.locator('#surewhat').innerText(), /1 brew, 0 teas you added and 0 cards/); await p.click('#wipeno'); A.equal((await h.saved()).brews.length, 1);
     await p.click('#wipe'); await p.click('#wipeyes'); A.match(await p.locator('#wipeout').innerText(), /deleted/); A.equal(await p.evaluate(() => localStorage.length), 0); await h.fits();
     A.equal(await p.inputValue('#note'), ''); await p.reload(); A.equal(await p.locator('#count').innerText(), 'No brews saved yet');
-    await h.tab(3); await p.click('a[href="privacy.html"]'); A.equal(await p.locator('h1').innerText(), 'Privacy'); await h.fits(); A.ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Figtree'))));
+    await h.tab(4); await p.click('a[href="privacy.html"]'); A.equal(await p.locator('h1').innerText(), 'Privacy'); await h.fits(); A.ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('16px Figtree'))));
   },
   async 'a copy of the brews restores them'(p, h) {
     await h.water(2); await h.star(5); await p.click('#save'); const copy = JSON.stringify(await h.saved());
-    await p.evaluate(() => localStorage.clear()); await p.reload(); await h.tab(3); await p.fill('#backup', copy); await p.click('#restore'); A.match(await p.locator('#bout').innerText(), /^1 brew added/);
+    await p.evaluate(() => localStorage.clear()); await p.reload(); await h.tab(4); await p.fill('#backup', copy); await p.click('#restore'); A.match(await p.locator('#bout').innerText(), /^1 brew added/);
     await p.fill('#backup', '{"brews":3}'); await p.click('#restore'); A.match(await p.locator('#bout').innerText(), /does not look like/); await h.fits();
   },
 };

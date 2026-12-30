@@ -1,9 +1,9 @@
 {
-const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, L = TeaLink, KEY = 'teabrew.v1';
+const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, L = TeaLink, C = TeaCard, KEY = 'teabrew.v1';
 const TASTES = [['good', 'Nothing, it was good'], ['bitter', 'Bitter'], ['dry', 'Mouth-drying'], ['weak', 'Weak'], ['strong', 'Too strong']];
 const STAR = ['Poor', 'So-so', 'Fine', 'Good', 'Superb'], NAME = Object.fromEntries(TASTES);
 const POTS = [60, 80, 100, 120, 150, 200, 300];
-let st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], v: 2 }, stored = true;
+let st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], v: 2 }, stored = true;
 const okTea = c => c && typeof c.id === 'string' && /^my-/.test(c.id) && typeof c.name === 'string' && c.name && c.name.length <= 60 && Object.hasOwn(D.TYPES, c.type);
 const within = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
 function cleanTea(c) {
@@ -21,7 +21,8 @@ function clean(o) {
   const ids = new Set([...D.TEAS, ...custom].map(t => t.id));
   return { tea: ids.has(o.tea) ? o.tea : 'da-hong-pao', ml: o.ml >= 30 && o.ml <= 2000 ? +o.ml : 100, // Version 1 chose hard water for everyone, so it only counts if a brew was saved with it.
     water: Object.hasOwn(E.WATER, o.water) && (o.v >= 2 || o.brews.length) ? o.water : null, v: 2,
-    brews: o.brews.filter(b => E.validBrew(b) && ids.has(b.tea)), custom };
+    brews: o.brews.filter(b => E.validBrew(b) && ids.has(b.tea)), custom,
+    cards: (Array.isArray(o.cards) ? o.cards : []).map(C.clean).filter(Boolean).slice(0, 200) };
 }
 try { st = clean(JSON.parse(localStorage.getItem(KEY))) || st; } catch { }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(st)); stored = true; } catch { stored = false; } }
@@ -46,11 +47,14 @@ function setup() {
   if (document.activeElement !== $('ml')) $('ml').value = st.ml;
 }
 const drafting = () => !!(rating || picked.size || $('note').value.trim());
-const midBrew = () => !!(end || steep || drafting());
+// `trying` is the card whose numbers are on the Brew page. It stays until the brew is saved or put back.
+let trying = null;
+const midBrew = () => !!(end || steep || trying || drafting());
 function changed() { persist(); setup(); replan(); }
 // A brew in progress keeps its numbers and its timer. Only a new tea or a saved brew starts afresh.
 function replan(fresh) {
   plan = E.suggest(tea(), st, st.brews);
+  if (fresh) trying = null;
   if (fresh || !cur || !midBrew()) { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec }; stopTimer(); steep = 0; }
   drawTea(); drawPlan(); drawResults();
 }
@@ -83,14 +87,14 @@ function bump(k, dir) {
 function drawPlan() {
   const t = tea(), focus = document.activeElement?.dataset?.b;
   const own = cur.temp !== plan.temp || cur.leaf !== plan.leaf || cur.sec !== plan.sec;
-  $('why').textContent = own && midBrew() ? 'These are the numbers for the brew you are making.' : own ? 'Your own numbers.' : plan.why;
+  $('why').textContent = trying ? `From a card, made in ${trying.ml} ml with ${E.WATER[trying.water].toLowerCase()}. The leaf is scaled to your pot.` + (st.water && st.water !== trying.water ? ' Your water is different, so it may taste different.' : '') : own && midBrew() ? 'These are the numbers for the brew you are making.' : own ? 'Your own numbers.' : plan.why;
   $('nums').replaceChildren(...FIELDS.map(([k, label, show]) => {
     const b = (d, s) => { const x = el('button', { type: 'button', textContent: s, onclick: () => bump(k, d) }); x.dataset.b = k + d; x.setAttribute('aria-label', (d < 0 ? 'Less: ' : 'More: ') + label); return x; };
     return el('div', { className: 'num' }, el('span', { textContent: label }), b(-1, '−'), el('b', { textContent: show(cur) }), b(1, '+'));
   }));
   if (focus) document.querySelector(`[data-b="${focus}"]`)?.focus();
   $('rinse').textContent = t.rinse ? 'Rinse the leaves quickly with hot water first, and pour that away.' : '';
-  $('reset').hidden = !own;
+  $('reset').hidden = !own && !trying;
   const a = el('a', { href: t.src[1], textContent: t.src[0] });
   const got = t.pack ? stepText(st.custom.find(c => c.id === t.id)) : '';
   $('source').replaceChildren(...(t.url ? [el('a', { href: t.url, textContent: 'Product page' }), '. '] : []), ...(got ? [`From your instructions: ${got}. The rest: `] : ['Starting point: ']), a, '. ' + t.note);
@@ -192,8 +196,87 @@ function drawResults() {
     el('div', {}, el('p', {}, el('b', { textContent: b.rating + ' / 5' }), ', ' + new Date(b.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })),
       el('p', { className: 'small', textContent: `${b.temp}°C, ${b.ml} ml, ${E.WATER[b.water].toLowerCase()}, ${E.grams(b.leaf, b.ml)} g, ${time(b.sec)}` + (E.tastesOf(b).length ? '. ' + E.tastesOf(b).map(x => NAME[x] || x).join(', ') : '') }),
       ...(b.note ? [el('p', { textContent: b.note })] : [])),
-    el('button', { type: 'button', textContent: 'Delete', onclick: () => { const i = st.brews.indexOf(b); st.brews.splice(i, 1); persist(); replan(); toast('Brew deleted.', () => { st.brews.splice(i, 0, b); persist(); replan(); }); } }))));
+    el('div', { className: 'acts' }, el('button', { type: 'button', textContent: 'Share', onclick: () => shareBrew(b) }), el('button', { type: 'button', textContent: 'Delete', onclick: () => { const i = st.brews.indexOf(b); st.brews.splice(i, 1); persist(); replan(); toast('Brew deleted.', () => { st.brews.splice(i, 0, b); persist(); replan(); }); } })))));
 }
+
+// ---- brew cards ----
+const cardTea = c => c.tea ? D.TEAS.find(t => t.id === c.tea) : { name: c.name, zh: '', liquor: D.TYPES[c.type].liquor };
+function cardView(c, ...actions) {
+  const t = cardTea(c), dot = el('i'); dot.style.background = t.liquor; dot.setAttribute('aria-hidden', 'true');
+  const zh = el('span', { textContent: t.zh || D.TYPES[c.type]?.label || '' }); if (t.zh) zh.lang = 'zh-Hans';
+  const rows = [['Water', c.temp + '°C'], ['Leaf', E.grams(c.leaf, c.ml) + ' g'], ['First steep', time(c.sec)], ['Pot', c.ml + ' ml'], ['Hardness', E.WATER[c.water].replace(' water', '')]];
+  if (c.rating) rows.push(['Rating', c.rating + ' / 5']);
+  return el('article', { className: 'card' }, el('header', {}, el('b', { textContent: t.name }), dot, zh),
+    el('dl', {}, ...rows.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v })))),
+    ...(c.twist ? [el('blockquote', { textContent: c.twist })] : []), ...(actions.length ? [el('div', { className: 'row' }, ...actions)] : []));
+}
+const btn = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+let sharing = null, opened = null;
+function shareBrew(b) {
+  const c = st.custom.find(x => x.id === b.tea);
+  sharing = { ...(c ? { name: c.name, type: c.type } : { tea: b.tea }), temp: b.temp, ml: b.ml, water: b.water, leaf: b.leaf, sec: b.sec, rating: b.rating, twist: '' };
+  $('twist').value = ''; $('sendout').textContent = ''; $('cardtext').hidden = true; drawShare(); tab('cards'); $('twist').focus({ preventScroll: true });
+}
+function drawShare() {
+  $('sharebox').hidden = !sharing; $('pickbrew').hidden = $('sharelead').hidden = !!sharing; if (!sharing) return;
+  sharing.twist = $('twist').value; $('mycard').replaceChildren(cardView(C.clean(sharing)));
+  const found = C.contact(sharing.twist); $('twistout').textContent = found ? `This looks like ${found}. Remove it before you share the card.` : 'What do you do differently? This is optional.';
+}
+$('twist').oninput = drawShare;
+$('pickbrew').onclick = () => { tab('results'); toast(st.brews.length ? 'Press Share next to a brew. Change the tea at the top to see others.' : 'Save a brew first, then share it from here.'); };
+$('sharedrop').onclick = () => { sharing = null; drawShare(); $('pickbrew').focus(); };
+$('send').onclick = async () => {
+  if (C.contact(sharing.twist)) { $('twist').focus(); return; }
+  const c = C.clean(sharing), t = cardTea(c), live = !!document.querySelector('link[rel=manifest]');
+  const text = `${t.name}: ${c.temp}°C, ${E.grams(c.leaf, c.ml)} g in ${c.ml} ml, ${E.WATER[c.water].toLowerCase()}, first steep ${time(c.sec)}. I gave it ${c.rating} out of 5.` + (c.twist ? `\nMy twist: ${c.twist}` : '')
+    + (live ? '\nOpen the card: ' + location.origin + location.pathname : '\nPaste this message under Cards in the tea app: ') + C.pack(c);
+  const done = say => { sharing = null; drawShare(); $('sendout').textContent = say; };
+  if (navigator.share) { try { await navigator.share({ text }); return done('Card shared.'); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); done('Card copied. Paste it into a message.'); }
+  catch { $('cardtext').value = text; $('cardtext').hidden = false; done('Copy the text below and paste it into a message.'); $('cardtext').select(); }
+};
+function openCard(text) {
+  opened = C.unpack(text);
+  $('cardout').textContent = opened ? '' : text.trim() ? 'There is no complete card in that. Copy the whole message and try again.' : '';
+  drawCards(); return !!opened;
+}
+function tryCard(c) {
+  if (end) return toast('Stop the timer first, then try this card.');
+  let id = c.tea;
+  if (!id) {
+    let own = st.custom.find(x => x.name.toLowerCase() === c.name.toLowerCase() && x.type === c.type);
+    if (!own) { own = cleanTea({ id: 'my-' + Date.now().toString(36), name: c.name, type: c.type, like: L.likeOf(c.name) }); st.custom.push(own); persist(); drawTeas(); }
+    id = own.id;
+  }
+  if (id !== st.tea) pickTea(id);
+  if (drafting()) { tab('brew'); return toast('You have an unsaved rating for this tea. Save it or clear it, then try the card.'); }
+  trying = c; cur = { temp: c.temp, leaf: c.leaf, sec: c.sec }; stopTimer(); steep = 0; drawPlan(); tab('brew'); $('why').scrollIntoView({ block: 'center' });
+  toast('The card\'s numbers are ready. Rate the brew to compare it with your own.');
+}
+function drawCards() {
+  const keep = c => btn('Keep card', () => {
+    if (st.cards.length >= 200) return toast('You have 200 cards. Remove one first.');
+    st.cards.unshift(c); persist(); opened = null; $('cardin').value = ''; drawCards(); toast(stored ? 'Card kept on this phone.' : 'This browser would not store the card.');
+  });
+  $('opened').replaceChildren(...(opened ? [cardView(opened, btn('Brew this', () => tryCard(opened), 'main'), ...(st.cards.some(c => C.same(c, opened)) ? [] : [keep(opened)]))] : []));
+  $('sample').hidden = !!(opened || st.cards.length);
+  $('kept').replaceChildren(...(st.cards.length ? [el('h2', { textContent: 'Cards you kept' })] : []), ...st.cards.map(c => cardView(c, btn('Brew this', () => tryCard(c), 'main'),
+    btn('Remove', () => { const old = st.cards; st.cards = old.filter(x => x !== c); persist(); drawCards(); toast('Card removed.', () => { st.cards = old; persist(); drawCards(); }); }))));
+}
+$('sample').onclick = () => {
+  const t = D.TEAS.find(x => x.id === 'ten-ren-913');
+  opened = C.clean({ tea: t.id, temp: t.temp, ml: 150, water: 'soft', leaf: t.leaf, sec: t.first, rating: 0, twist: "An example with the maker's numbers, not a rated brew. Your own card has your rating and your twist here." });
+  drawCards(); $('opened').scrollIntoView({ block: 'center' });
+};
+$('cardin').oninput = () => openCard($('cardin').value);
+// A card link opens here. Its text is then taken out of the address, so it is not left in the address bar or shared by accident.
+function fromAddress() {
+  if (!location.hash.startsWith('#brew=')) return;
+  const h = location.hash; history.replaceState(null, '', location.pathname); $('cardin').value = '';
+  if (!openCard(h)) $('cardout').textContent = 'This card is damaged or cut short. Ask for it to be sent again.';
+  tab('cards'); ($('opened').querySelector('.card') || $('cardout')).scrollIntoView({ block: 'center' });
+}
+addEventListener('hashchange', fromAddress);
 
 // ---- settings ----
 $('mg').oninput = () => {
@@ -254,22 +337,23 @@ $('restore').onclick = () => {
   if (!o) { $('bout').textContent = 'That does not look like a copy of your brews.'; return; }
   const have = new Set(st.brews.map(b => b.id)), extra = o.brews.filter(b => !have.has(b.id));
   st.custom.push(...o.custom.filter(c => !st.custom.some(x => x.id === c.id)));
+  st.cards.push(...o.cards.filter(c => !st.cards.some(x => C.same(x, c)))); drawCards();
   st.brews = [...st.brews, ...extra].sort((a, b) => a.at - b.at); persist(); drawTeas(); replan(); $('backup').value = '';
   $('bout').textContent = extra.length + (extra.length === 1 ? ' brew' : ' brews') + ' added.';
 };
 
 $('wipe').onclick = () => {
-  const n = st.brews.length, m = st.custom.length, count = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-  $('surewhat').textContent = `This deletes ${count(n, 'brew', 'brews')} and ${count(m, 'tea', 'teas')} you added. It cannot be undone, so copy your brews first if you want to keep them.`;
+  const n = st.brews.length, m = st.custom.length, q = st.cards.length, count = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  $('surewhat').textContent = `This deletes ${count(n, 'brew', 'brews')}, ${count(m, 'tea', 'teas')} you added and ${count(q, 'card', 'cards')}. It cannot be undone, so copy your brews first if you want to keep them.`;
   $('sure').hidden = false; $('wipe').hidden = true; $('wipeout').textContent = ''; $('wipeno').focus();
 };
 $('wipeno').onclick = () => { $('sure').hidden = true; $('wipe').hidden = false; $('wipe').focus(); };
 $('wipeyes').onclick = () => {
   let gone = true; try { localStorage.removeItem(KEY); } catch { gone = false; }
-  st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], v: 2 };
-  drafts.clear(); rating = 0; picked.clear(); refused.clear(); undoFn = null; $('toast').hidden = true;
-  for (const i of ['note', 'backup', 'mg']) $(i).value = ''; $('mgout').textContent = $('bout').textContent = '';
-  clearForm(); drawTeas(); setup(); replan(true); drawRate(); $('wipeno').onclick();
+  st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], v: 2 };
+  sharing = opened = null; $('sendout').textContent = $('cardout').textContent = ''; $('cardtext').hidden = true; drafts.clear(); rating = 0; picked.clear(); refused.clear(); undoFn = null; $('toast').hidden = true;
+  for (const i of ['note', 'backup', 'mg', 'twist', 'cardin', 'cardtext']) $(i).value = ''; $('mgout').textContent = $('bout').textContent = '';
+  clearForm(); drawTeas(); setup(); replan(true); drawRate(); drawShare(); drawCards(); $('wipeno').onclick();
   $('wipeout').textContent = gone ? 'Everything is deleted.' : 'This browser would not delete it. Clear this site in your browser settings instead.';
 };
 
@@ -277,7 +361,7 @@ let undoFn = null, tt = 0;
 function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
 $('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
 function tab(name, focus) {
-  for (const s of ['brew', 'results', 'more']) $(s).hidden = s !== name;
+  for (const s of ['brew', 'results', 'cards', 'more']) $(s).hidden = s !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0); if (focus) $(focus).scrollIntoView();
 }
@@ -287,7 +371,7 @@ $('findwater').onclick = () => tab('more', 'waterhelp');
 $('tea').onchange = () => pickTea($('tea').value);
 $('ml').oninput = () => { const v = +$('ml').value; if (v >= 30 && v <= 2000) { st.ml = v; changed(); } };
 $('ml').onblur = () => { $('ml').value = st.ml; };
-$('reset').onclick = () => { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec }; stopTimer(); steep = 0; drawPlan(); };
+$('reset').onclick = () => { trying = null; cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec }; stopTimer(); steep = 0; drawPlan(); };
 
 // Keep half-finished input when a new version of the page loads.
 const hot = window.claude?.hot;
@@ -295,7 +379,7 @@ hot?.snapshot?.(() => ({ add: ['link', 'newname', 'newtype', 'steps'].map(i => $
 function boot(d) {
   drawTeas(); setup(); replan(true); tab('brew');
   if (d && d.tea === st.tea) { rating = d.rating || 0; picked = new Set(d.picked || []); refused = new Set(d.refused || []); $('note').value = d.note || ''; if (d.cur) { cur = d.cur; drawPlan(); } }
-  drawRate();
+  drawRate(); drawCards(); fromAddress();
   if (d?.add?.some(Boolean)) ['link', 'newname', 'newtype', 'steps'].forEach((i, n) => $(i).value = d.add[n]);
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
