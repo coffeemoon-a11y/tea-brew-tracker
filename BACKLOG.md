@@ -25,6 +25,6 @@ Take the top open item, finish it with tests, then tick it.
 - [x] MCP tool that gives a suggestion and explains it from the same rules. Runs on the person's own computer.
 - [ ] Try the MCP tool in a real chat with ten realistic questions, and record how often the assistant keeps to the rules.
 - [x] Case study: problem, evidence, decisions, limits. Kept as a separate document, not in this repository.
-- [ ] Later: the reader misses mild Chinese weakness (比较淡, 较淡, 没啥味). Fix with a new set of real sentences to score on.
+- [x] The reader now notices mild Chinese weakness (比较淡, 较淡, 没啥味). On 36 new real sentences: 30 correct (was 24), 14 of 19 faults (was 8), false alarms unchanged at 1.
 
 Needs the owner's yes: public release, anything that costs money.

@@ -21,11 +21,13 @@
   const ZH = {
     bitter: /苦/g,
     dry: /涩|澀|收敛|锁喉|(舌头|舌面|嘴巴|嘴|口腔|喉咙|喉)[^，。]{0,3}(干|燥)|发干/g,
-    weak: /太淡|偏淡|有点淡|有些淡|淡了|淡得|很淡|寡淡|平淡|没什么味|没什么滋味|没味|没有味|没茶味|水味|像(白)?开水|像水|不够浓|单薄|味道不足|茶味不足|太薄/g,
+    weak: /(太|偏|有点|有点儿|有些|很|好|挺|蛮|比较|较|略|略微|稍|稍微|微微|过于|更|越来越|特别|非常|十分|味道?|滋味|茶汤|口感)淡(?![淡甜雅香苦涩然定])|淡了|淡得|寡淡|平淡|没(有)?(什么|啥|多少|太多)?(茶)?(味|滋味)|水味|像(白)?开水|像水|不够浓|单薄|味道不足|茶味不足|(太|偏|有点|有些|比较|较|略)薄(?!荷)/g,
     strong: /太浓|太濃|过浓|浓得|有点浓|太重|过重|有点重|酽|太厚/g,
   };
   const ABSENT = /\b(no|not|never|without|neither|nor|isn't|wasn't|aren't|weren't|didn't|doesn't|hardly|barely|less|least|free of|expect\w*|worried|afraid|thought)\b|\bn't\b/;
   const GONE = /^\s*(\w+ ){0,3}(gone|disappear\w*|vanish\w*|fade[sd]?|faded away)\b/;
+  // Pale in colour, or light on sweetness or scent, is not a weak brew.
+  const ZH_OTHER = /(甜|香|苦|涩|酸|烟|色|回甘|花|果)[^，。]{0,4}$/;
   const ZH_ABSENT = /(不(?!太舒|过)|没有?|沒有?|无|無|不再|少了|怕|以为|担心)[^，。]{0,6}$/, ZH_GONE = /^[^，。]{0,4}(没有了|没了|消失|不见|退去|减少)/;
   function readComment(text) {
     const s = String(text || '').toLowerCase().replace(/[’‘]/g, "'"), found = new Set();
@@ -35,7 +37,7 @@
         if (!ABSENT.test(clause.slice(0, m.index)) && !/^(never|not|longer) dry/.test(m[0]) && !GONE.test(clause.slice(m.index + m[0].length))) found.add(taste);
       }
       for (const [taste, re] of Object.entries(ZH)) for (const m of clause.matchAll(re))
-        if (!ZH_ABSENT.test(clause.slice(0, m.index)) && !ZH_GONE.test(clause.slice(m.index + m[0].length))) found.add(taste);
+        if (!(taste === 'weak' && /淡/.test(m[0]) && ZH_OTHER.test(clause.slice(0, m.index) + m[0].replace(/淡.*/, ''))) && !ZH_ABSENT.test(clause.slice(0, m.index)) && !ZH_GONE.test(clause.slice(m.index + m[0].length))) found.add(taste);
     }
     return Object.keys(EN).filter(x => found.has(x));
   }

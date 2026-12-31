@@ -51,6 +51,7 @@ GitHub runs all of these on every push. Safari's engine on Linux is close to an 
 ## Known limits
 
 - The comment reader matches phrases, not meaning. On 57 sentences from real tea reviews, labelled before it was run on them, it read 51 correctly, found 16 of 21 faults and raised 1 false alarm. The first version read 48, found 20 of 21 and raised 7. So it now misses a little more and misleads much less (30 December 2026). The reviews are other people's words, so they are not in this repository.
+- Chinese comments that say the tea was only a little weak were often missed. On 36 more sentences from real Chinese tea pages, labelled before the changed reader was run on them, it read 30 correctly (was 24), found 14 of 19 faults (was 8) and raised 1 false alarm (unchanged). One more phrase, 特别淡, was added after that score (31 December 2026). These are also other people's words, so they are not in this repository.
 - `test/comments-held.json` was written before the reader was rebuilt, but by the same author, and its score (57 of 60) flatters the reader.
 - The app only uses the reader to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
 - The starting points differ between guides. Each tea uses one guide, not an average.
