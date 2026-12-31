@@ -22,7 +22,8 @@ Take the top open item, finish it with tests, then tick it.
 - [x] More teas and brands, each with a source that was opened and read: 10 added on 30 December, 28 in all.
 - [x] Accessibility check: screen reader labels, contrast, large text. Now runs on every push.
 - [ ] Try the app with VoiceOver on an iPhone and TalkBack on Android.
-- [ ] MCP tool that gives a suggestion and explains it from the same rules.
+- [x] MCP tool that gives a suggestion and explains it from the same rules. Runs on the person's own computer.
+- [ ] Try the MCP tool in a real chat with ten realistic questions, and record how often the assistant keeps to the rules.
 - [ ] Case study: problem, evidence, decisions, limits.
 - [ ] Later: the reader misses mild Chinese weakness (比较淡, 较淡, 没啥味). Fix with a new set of real sentences to score on.
 

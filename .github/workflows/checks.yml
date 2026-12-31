@@ -14,6 +14,16 @@ jobs:
         with: { node-version: 22 }
       - run: npm test
       - run: node test/comments.js --held
+  assistant-tool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: mcp } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12

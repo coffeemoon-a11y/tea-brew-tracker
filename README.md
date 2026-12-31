@@ -21,8 +21,21 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
 | `card.js` | Packs one brew into a link, and checks any card before it is shown |
 | `lang.js`, `zh.js` | English, Traditional and Simplified Chinese. `zh.js` is made by `npm run zh` from `tools/zh-source.js` |
 | `app.js`, `index.html`, `style.css` | The page |
+| `mcp/` | The tools for AI assistants |
 | `sw.js`, `manifest.webmanifest` | Offline use and home screen install |
 | `test/` | Rule tests, and labelled comments that score the comment reader |
+
+## Use it from an AI assistant
+
+`mcp/` holds a small server for the Model Context Protocol, the common way to give an assistant such as Claude new tools. The assistant does the talking, and the app's rules decide the numbers. It has three tools: list the teas, suggest the next brew, and compare past brews. A comment never counts by itself: the server hands back a question for the person instead.
+
+    cd mcp && npm ci && npm test
+
+Then add it to an assistant that runs on the same computer. For Claude Code:
+
+    claude mcp add tea-brew -- node /full/path/to/tea-brew-tracker/mcp/server.js
+
+It uses no network and stores nothing. It cannot see the brews saved in the app on a phone, so the person describes them in the chat.
 
 ## Run and test
 
