@@ -24,7 +24,7 @@ Take the top open item, finish it with tests, then tick it.
 - [ ] Try the app with VoiceOver on an iPhone and TalkBack on Android.
 - [x] MCP tool that gives a suggestion and explains it from the same rules. Runs on the person's own computer.
 - [ ] Try the MCP tool in a real chat with ten realistic questions, and record how often the assistant keeps to the rules.
-- [ ] Case study: problem, evidence, decisions, limits.
+- [x] Case study: problem, evidence, decisions, limits. Kept as a separate document, not in this repository.
 - [ ] Later: the reader misses mild Chinese weakness (比较淡, 较淡, 没啥味). Fix with a new set of real sentences to score on.
 
 Needs the owner's yes: public release, anything that costs money.
