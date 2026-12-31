@@ -2,7 +2,7 @@
 module.exports = {
   // header and tabs
   'Tea brew tracker': '泡茶记录', 'Tea': '茶', 'Add a tea from a link': '用商品链接添加茶', 'A blue and white gaiwan filled with tea': '盛着茶的青花盖碗',
-  'Main': '主菜单', 'Brew': '冲泡', 'Results': '结果', 'Cards': '茶卡', 'Settings': '设定', 'Undo': '撤销',
+  'Main': '主菜单', 'Brew': '冲泡', 'Results': '结果', 'Cards': '茶卡', 'Settings': '设定', 'Undo': '撤销', 'Message': '提示',
   // brew page
   'Your pot and water': '你的茶壶和水', 'Pot or gaiwan size': '茶壶或盖碗容量', 'Other size': '其他容量', 'ml': '毫升', 'Water': '水', 'Which one is mine?': '我的水是哪一种？',
   'Brew this next': '下一泡这样泡', 'Go back to the suggestion': '回到建议', 'Start steep': '开始', 'Start over': '重新开始', 'Rating': '评分', 'How was it?': '味道如何？',

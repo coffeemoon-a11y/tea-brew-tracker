@@ -93,7 +93,7 @@ function drawPlan() {
   $('why').textContent = trying ? T`From a card, made in ${trying.ml} ml with ${waterName(trying.water)}. The leaf is scaled to your pot.` + (st.water && st.water !== trying.water ? T(' Your water is different, so it may taste different.') : '') : own && midBrew() ? T('These are the numbers for the brew you are making.') : own ? T('Your own numbers.') : T(plan.why);
   $('nums').replaceChildren(...FIELDS.map(([k, label, show]) => {
     const b = (d, s) => { const x = el('button', { type: 'button', textContent: s, onclick: () => bump(k, d) }); x.dataset.b = k + d; x.setAttribute('aria-label', (d < 0 ? T('Less: ') : T('More: ')) + T(label)); return x; };
-    return el('div', { className: 'num' }, el('span', { textContent: T(label) }), b(-1, '−'), el('b', { textContent: show(cur) }), b(1, '+'));
+    return el('div', { className: 'num' }, el('span', { textContent: T(label) }), el('div', { className: 'step' }, b(-1, '−'), el('b', { textContent: show(cur) }), b(1, '+')));
   }));
   if (focus) document.querySelector(`[data-b="${focus}"]`)?.focus();
   $('rinse').textContent = t.rinse ? T('Rinse the leaves quickly with hot water first, and pour that away.') : '';
@@ -175,6 +175,7 @@ $('save').onclick = () => {
 
 // ---- results ----
 const comboText = c => T`${c.temp}°C, ${T(E.POT[c.pot])}, ${waterName(c.water)}, ${c.leaf} g per 100 ml, ${time(c.sec)}`;
+const when = b => new Date(b.at).toLocaleDateString(H.lang === 'en' ? undefined : H.lang === 'hant' ? 'zh-Hant-TW' : 'zh-Hans-CN', { day: 'numeric', month: 'short', year: 'numeric' });
 let example = false;
 function sample() {
   const t = tea(), mk = (temp, water, rating, i) => ({ id: 'x' + i, tea: t.id, temp, ml: 100, water, leaf: t.leaf, sec: t.first, rating, tastes: [], note: '', at: i });
@@ -196,10 +197,10 @@ function drawResults() {
   }
   $('factors').replaceChildren(...(show.length ? [el('h2', { textContent: T('What made the difference') }), ...(f.length ? f : [el('p', { textContent: T('Brew the same tea twice each way, changing only the temperature, water or pot, and the comparison will show here.') })])] : []));
   $('log').replaceChildren(...(mine.length ? [el('h2', { textContent: T('Every brew') })] : []), ...mine.slice().reverse().map(b => el('div', { className: 'entry' },
-    el('div', {}, el('p', {}, el('b', { textContent: b.rating + ' / 5' }), T(', ') + new Date(b.at).toLocaleDateString(H.lang === 'en' ? undefined : H.lang === 'hant' ? 'zh-Hant-TW' : 'zh-Hans-CN', { day: 'numeric', month: 'short', year: 'numeric' })),
+    el('div', {}, el('p', {}, el('b', { textContent: b.rating + ' / 5' }), T(', ') + when(b)),
       el('p', { className: 'small', textContent: T`${b.temp}°C, ${b.ml} ml, ${waterName(b.water)}, ${grams(b.leaf, b.ml)}, ${time(b.sec)}` + (E.tastesOf(b).length ? T('. ') + E.tastesOf(b).map(x => NAME[x] ? T(NAME[x]) : x).join(T(', ')) : '') }),
       ...(b.note ? [el('p', { textContent: b.note })] : [])),
-    el('div', { className: 'acts' }, el('button', { type: 'button', textContent: T('Share'), onclick: () => shareBrew(b) }), el('button', { type: 'button', textContent: T('Delete'), onclick: () => { const i = st.brews.indexOf(b); st.brews.splice(i, 1); persist(); replan(); toast(T('Brew deleted.'), () => { st.brews.splice(i, 0, b); persist(); replan(); }); } })))));
+    el('div', { className: 'acts' }, el('button', { type: 'button', textContent: T('Share'), ariaLabel: T('Share') + T(', ') + when(b), onclick: () => shareBrew(b) }), el('button', { type: 'button', textContent: T('Delete'), ariaLabel: T('Delete') + T(', ') + when(b), onclick: () => { const i = st.brews.indexOf(b); st.brews.splice(i, 1); persist(); replan(); toast(T('Brew deleted.'), () => { st.brews.splice(i, 0, b); persist(); replan(); }); } })))));
 }
 
 // ---- brew cards ----
@@ -324,7 +325,7 @@ function clearForm() { for (const i of ['link', 'newname', 'newtype', 'steps']) 
 function drawMine() {
   $('mine').replaceChildren(...(st.custom.length ? [el('h2', { textContent: T('Teas you added') })] : []), ...st.custom.map(c => el('div', { className: 'entry' },
     el('div', {}, el('p', {}, el('b', { textContent: c.name })), el('p', { className: 'small' }, T(D.TYPES[c.type].label), ...(c.url ? [T(', '), el('a', { href: c.url, textContent: T('product page') })] : []))),
-    el('button', { type: 'button', textContent: T('Remove'), onclick: () => {
+    el('button', { type: 'button', textContent: T('Remove'), ariaLabel: T('Remove') + T(', ') + c.name, onclick: () => {
       const old = { tea: st.tea, custom: st.custom, brews: st.brews }, n = st.brews.filter(b => b.tea === c.id).length;
       st.custom = st.custom.filter(x => x !== c); st.brews = st.brews.filter(b => b.tea !== c.id);
       if (st.tea === c.id) { st.tea = 'da-hong-pao'; replan(true); } else replan();
@@ -362,7 +363,7 @@ $('wipeyes').onclick = () => {
 };
 
 let undoFn = null, tt = 0;
-function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
+function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('say').textContent = ''; setTimeout(() => $('say').textContent = text, 50); $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
 $('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
 function tab(name, focus) {
   for (const s of ['brew', 'results', 'cards', 'more']) $(s).hidden = s !== name;

@@ -31,6 +31,7 @@ Suggestions come from fixed rules in `engine.js`, not from an AI model, so the s
     npm run score                    # comment scores in full, with every miss
     npm ci && npx playwright install chromium webkit
     npm run test:browser             # uses the app at phone sizes, in Chrome's and Safari's engines
+    npm run test:access              # accessibility: axe on every screen, and the layout at twice the text size
 
 GitHub runs all of these on every push. Safari's engine on Linux is close to an iPhone, but it is not one.
 
@@ -43,4 +44,5 @@ GitHub runs all of these on every push. Safari's engine on Linux is close to an 
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Adding a tea from a link reads only the link's own words. A web page may not open a shop's page, and Amazon refuses automated reading. Short links such as `amzn.eu` hold no name, so the person types it.
 - The Chinese was written by Claude and turned into Traditional characters by OpenCC with a list of corrections. No fluent reader has checked it yet. Notes on brew cards stay in the language they were written in.
+- The accessibility checks are automatic. Nobody has used the app with VoiceOver or TalkBack yet. The four tabs at the bottom grow only a little with the text size, so that they stay on one line.
 - Brew cards pass from person to person as links. There is no public list of cards, and nothing is stored online. A card's text has not been checked by anyone, so the app shows it as plain text only.

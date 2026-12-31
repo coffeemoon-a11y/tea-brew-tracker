@@ -5,10 +5,12 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "test:browser": "node test/browser.js",
+    "test:access": "node test/access.js",
     "score": "node test/comments.js --held --show",
     "zh": "node tools/make-zh.js"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "opencc-js": "^1.4.2",
     "playwright": "1.63.0"
   }

@@ -27,3 +27,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node test/browser.js ${{ matrix.engine }}
+      - if: matrix.engine == 'chromium'
+        run: node test/access.js
