@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id), D = TeaData, E = TeaEngine, L = Tea
 const TASTES = [['good', 'Nothing, it was good'], ['bitter', 'Bitter'], ['dry', 'Mouth-drying'], ['weak', 'Weak'], ['strong', 'Too strong']];
 const STAR = ['Poor', 'So-so', 'Fine', 'Good', 'Superb'], NAME = Object.fromEntries(TASTES);
 const POTS = [60, 80, 100, 120, 150, 200, 300];
-let st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], v: 2 }, stored = true;
+let st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], trials: [], v: 2 }, stored = true;
 const okTea = c => c && typeof c.id === 'string' && /^my-/.test(c.id) && typeof c.name === 'string' && c.name && c.name.length <= 60 && Object.hasOwn(D.TYPES, c.type);
 const within = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
 function cleanTea(c) {
@@ -22,6 +22,7 @@ function clean(o) {
   return { tea: ids.has(o.tea) ? o.tea : 'da-hong-pao', ml: o.ml >= 30 && o.ml <= 2000 ? +o.ml : 100, // Version 1 chose hard water for everyone, so it only counts if a brew was saved with it.
     water: Object.hasOwn(E.WATER, o.water) && (o.v >= 2 || o.brews.length) ? o.water : null, v: 2,
     brews: o.brews.filter(b => E.validBrew(b) && ids.has(b.tea)), custom,
+    trials: (Array.isArray(o.trials) ? o.trials : []).filter((t, i, all) => E.validTrial(t) && ids.has(t.tea) && all.findIndex(x => x?.tea === t.tea) === i),
     cards: (Array.isArray(o.cards) ? o.cards : []).map(C.clean).filter(Boolean).slice(0, 200) };
 }
 try { st = clean(JSON.parse(localStorage.getItem(KEY))) || st; } catch { }
@@ -49,6 +50,9 @@ function setup() {
   chips($('waters'), Object.entries(E.WATER).map(([k, v]) => [k, T(v.replace(' water', ''))]), v => v === st.water, v => { st.water = v; changed(); });
   if (document.activeElement !== $('ml')) $('ml').value = st.ml;
 }
+// At most one temperature test for each tea. It only runs in the pot and water it started with.
+const trial = () => st.trials.find(x => x.tea === st.tea);
+const fitsTrial = x => x.ml === st.ml && x.water === st.water;
 const drafting = () => !!(rating || picked.size || $('note').value.trim());
 // `trying` is the card whose numbers are on the Brew page. It stays until the brew is saved or put back.
 let trying = null;
@@ -56,10 +60,11 @@ const midBrew = () => !!(end || steep || trying || drafting());
 function changed() { persist(); setup(); replan(); }
 // A brew in progress keeps its numbers and its timer. Only a new tea or a saved brew starts afresh.
 function replan(fresh) {
-  plan = E.suggest(tea(), st, st.brews);
+  const x = trial(), next = x && fitsTrial(x) && E.trialNext(x, st.brews);
+  plan = next ? { temp: next.temp, leaf: x.leaf, sec: x.sec, trial: x } : E.suggest(tea(), st, st.brews);
   if (fresh) trying = null;
   if (fresh || !cur || !midBrew()) { cur = { temp: plan.temp, leaf: plan.leaf, sec: plan.sec }; stopTimer(); steep = 0; }
-  drawTea(); drawPlan(); drawResults();
+  drawTea(); drawPlan(); drawResults(); drawTrial();
 }
 // Each tea keeps its own unsaved rating, so it can never be saved to another tea.
 const drafts = new Map();
@@ -90,7 +95,7 @@ function bump(k, dir) {
 function drawPlan() {
   const t = tea(), focus = document.activeElement?.dataset?.b;
   const own = cur.temp !== plan.temp || cur.leaf !== plan.leaf || cur.sec !== plan.sec;
-  $('why').textContent = trying ? T`From a card, made in ${trying.ml} ml with ${waterName(trying.water)}. The leaf is scaled to your pot.` + (st.water && st.water !== trying.water ? T(' Your water is different, so it may taste different.') : '') : own && midBrew() ? T('These are the numbers for the brew you are making.') : own ? T('Your own numbers.') : T(plan.why);
+  $('why').textContent = trying ? T`From a card, made in ${trying.ml} ml with ${waterName(trying.water)}. The leaf is scaled to your pot.` + (st.water && st.water !== trying.water ? T(' Your water is different, so it may taste different.') : '') : plan.trial ? (own ? T('These are not the numbers for the test, so this brew will not count in it.') : T('The next brew in your temperature test. Use fresh leaves.')) : own && midBrew() ? T('These are the numbers for the brew you are making.') : own ? T('Your own numbers.') : T(plan.why);
   $('nums').replaceChildren(...FIELDS.map(([k, label, show]) => {
     const b = (d, s) => { const x = el('button', { type: 'button', textContent: s, onclick: () => bump(k, d) }); x.dataset.b = k + d; x.setAttribute('aria-label', (d < 0 ? T('Less: ') : T('More: ')) + T(label)); return x; };
     return el('div', { className: 'num' }, el('span', { textContent: T(label) }), el('div', { className: 'step' }, b(-1, '−'), el('b', { textContent: show(cur) }), b(1, '+')));
@@ -168,10 +173,48 @@ $('save').onclick = () => {
   if (!st.water) { toast(T('Choose soft, medium or hard water first, so this brew is compared fairly.')); $('waters').children[0].focus(); return; }
   if (rating <= 3 && !picked.size && !skipWhy) { skipWhy = true; toast(T('What was off? Choose one for a better next idea, or press Save again.')); $('tastes').children[0].focus(); return; }
   const b = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tea: st.tea, temp: cur.temp, ml: st.ml, water: st.water, leaf: cur.leaf, sec: cur.sec, rating, tastes: [...picked], note: $('note').value.trim(), at: Date.now() };
+  const x = !trying && plan.trial; if (x && b.temp === plan.temp && b.leaf === plan.leaf && b.sec === plan.sec) x.brews.push(b.id);
+  const ended = x && E.trialResult(x, st.brews.concat(b));
   st.brews.push(b); persist(); drafts.delete(st.tea); skipWhy = false; rating = 0; picked.clear(); refused.clear(); $('note').value = ''; replan(true); drawRate();
-  toast(stored ? T`Saved. Next idea: ${plan.temp}°C, ${grams(plan.leaf, st.ml)}, ${time(plan.sec)}.` : T('This browser would not store the brew. Copy your brews before you close the page.'));
-  $('why').scrollIntoView({ block: 'center' });
+  toast(stored && ended ? T('Saved. Your temperature test is finished.') : stored ? T`Saved. Next idea: ${plan.temp}°C, ${grams(plan.leaf, st.ml)}, ${time(plan.sec)}.` : T('This browser would not store the brew. Copy your brews before you close the page.'));
+  $(ended ? 'trial' : 'why').scrollIntoView({ block: 'center' });
 };
+
+// ---- guided temperature test ----
+function drawTrial() {
+  const x = trial(), t = tea(), res = x && E.trialResult(x, st.brews), head = el('h2', { textContent: T('Temperature test') });
+  const end = text => btn(text, () => { const old = st.trials; st.trials = old.filter(y => y !== x); persist(); replan(); toast(T('Test closed. Its brews are still saved.'), () => { st.trials = old; persist(); replan(); }); $('offer').querySelector('button')?.focus({ preventScroll: true }); });
+  if (!x) {
+    const { hot, cool } = E.startTrial(t, st, st.brews, 0);
+    $('trial').replaceChildren();
+    return $('offer').replaceChildren(el('h2', { textContent: T('Find your temperature') }), el('p', { textContent: T`Brew this tea four times, twice at ${hot}°C and twice at ${cool}°C, and change nothing else. The app then shows which you liked more.` }), btn(T('Start the test'), startTrial));
+  }
+  $('offer').replaceChildren();
+  const steps = E.trialSteps(x, st.brews), at = steps.findIndex(s => !s.done);
+  const cups = el('ol', { className: 'cups' }, ...steps.map((s, i) => {
+    const cup = el('i'); if (s.done) cup.style.background = t.liquor; cup.setAttribute('aria-hidden', 'true');
+    return el('li', { className: i === at ? 'next' : '' }, el('b', { textContent: s.temp + '°C' }), cup, el('span', { textContent: res ? s.rating + ' / 5' : s.done ? T('Done') : i === at ? T('Next') : T('Later') }));
+  }));
+  if (!res) return $('trial').replaceChildren(head, el('p', { textContent: T`Brew ${at + 1} of ${steps.length}. Use fresh leaves each time, and change only the temperature.` }), cups,
+    ...(fitsTrial(x) ? [] : [el('p', { textContent: T`This test uses a ${x.ml} ml pot and ${waterName(x.water)}. Brews made another way will not count in it.` })]),
+    el('div', { className: 'row' }, ...(fitsTrial(x) ? [] : [btn(T('Use the same pot and water'), () => { st.ml = x.ml; st.water = x.water; changed(); }, 'main')]), end(T('End the test'))));
+  const [a, b] = res.rows;
+  const say = res.kind === 'same' ? T('You liked both temperatures equally. Use whichever is easier.') : res.kind === 'clear' ? T`You preferred ${a.temp}°C. Every cup at ${a.temp}°C scored higher than every cup at ${b.temp}°C.` : T`You leaned towards ${a.temp}°C, but the scores overlap, so this is not certain.`;
+  const luck = res.kind !== 'clear' ? '' : x.rounds === 1 ? T('Four cups is a small test. Luck alone can give a result like this up to one time in three.') : T('Luck alone would give a result this clear less than 3 times in 100.');
+  $('trial').replaceChildren(head, el('p', {}, el('b', { textContent: say })), cups, el('p', { textContent: res.rows.map(r => T`${r.temp + '°C'} averaged ${r.avg.toFixed(1)} over ${r.n} brews`).join(T(', ')) + T('. ') + luck }),
+    el('div', { className: 'row' }, ...(x.rounds === 1 ? [btn(T('Add four more brews'), () => { if (busy()) return; x.rounds = 2; persist(); replan(true); $('trial').scrollIntoView({ block: 'center' }); }, 'main')] : []), end(T('Close the test'))));
+}
+// A test sets the numbers on the page, so it waits until the brew in progress is finished.
+function busy() {
+  if (end || steep) { toast(T('Finish the brew you are making first, or press Start over.')); return true; }
+  if (drafting()) { toast(T('You have an unsaved rating for this tea. Save it or clear it first.')); return true; }
+}
+function startTrial() {
+  if (!st.water) { toast(T('Choose soft, medium or hard water first, so this brew is compared fairly.')); $('waters').children[0].focus(); return; }
+  if (busy()) return;
+  st.trials.push(E.startTrial(tea(), st, st.brews, Date.now())); persist(); replan(true); $('trial').scrollIntoView({ block: 'center' });
+  toast(stored ? T('Test started. The first temperature is set.') : T('This browser would not store the test.'));
+}
 
 // ---- results ----
 const comboText = c => T`${c.temp}°C, ${T(E.POT[c.pot])}, ${waterName(c.water)}, ${c.leaf} g per 100 ml, ${time(c.sec)}`;
@@ -326,8 +369,8 @@ function drawMine() {
   $('mine').replaceChildren(...(st.custom.length ? [el('h2', { textContent: T('Teas you added') })] : []), ...st.custom.map(c => el('div', { className: 'entry' },
     el('div', {}, el('p', {}, el('b', { textContent: c.name })), el('p', { className: 'small' }, T(D.TYPES[c.type].label), ...(c.url ? [T(', '), el('a', { href: c.url, textContent: T('product page') })] : []))),
     el('button', { type: 'button', textContent: T('Remove'), ariaLabel: T('Remove') + T(', ') + c.name, onclick: () => {
-      const old = { tea: st.tea, custom: st.custom, brews: st.brews }, n = st.brews.filter(b => b.tea === c.id).length;
-      st.custom = st.custom.filter(x => x !== c); st.brews = st.brews.filter(b => b.tea !== c.id);
+      const old = { tea: st.tea, custom: st.custom, brews: st.brews, trials: st.trials }, n = st.brews.filter(b => b.tea === c.id).length;
+      st.custom = st.custom.filter(x => x !== c); st.brews = st.brews.filter(b => b.tea !== c.id); st.trials = st.trials.filter(x => x.tea !== c.id);
       if (st.tea === c.id) { st.tea = 'da-hong-pao'; replan(true); } else replan();
       persist(); drawTeas(); drawRate(); toast(n === 1 ? T`${c.name} removed, with 1 brew.` : n ? T`${c.name} removed, with ${n} brews.` : T`${c.name} removed.`, () => { Object.assign(st, old); persist(); drawTeas(); replan(true); drawRate(); });
     } }))));
@@ -342,6 +385,7 @@ $('restore').onclick = () => {
   if (!o) { $('bout').textContent = T('That does not look like a copy of your brews.'); return; }
   const have = new Set(st.brews.map(b => b.id)), extra = o.brews.filter(b => !have.has(b.id));
   st.custom.push(...o.custom.filter(c => !st.custom.some(x => x.id === c.id)));
+  st.trials.push(...o.trials.filter(t => !st.trials.some(x => x.tea === t.tea)));
   st.cards.push(...o.cards.filter(c => !st.cards.some(x => C.same(x, c)))); drawCards();
   st.brews = [...st.brews, ...extra].sort((a, b) => a.at - b.at); persist(); drawTeas(); replan(); $('backup').value = '';
   $('bout').textContent = extra.length === 1 ? T('1 brew added.') : T`${extra.length} brews added.`;
@@ -355,7 +399,7 @@ $('wipe').onclick = () => {
 $('wipeno').onclick = () => { $('sure').hidden = true; $('wipe').hidden = false; $('wipe').focus(); };
 $('wipeyes').onclick = () => {
   let gone = true; try { localStorage.removeItem(KEY); H.forget(); } catch { gone = false; }
-  st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], v: 2 };
+  st = { tea: 'da-hong-pao', ml: 100, water: null, brews: [], custom: [], cards: [], trials: [], v: 2 };
   sharing = opened = null; $('sendout').textContent = $('cardout').textContent = ''; $('cardtext').hidden = true; drafts.clear(); rating = 0; picked.clear(); refused.clear(); undoFn = null; $('toast').hidden = true;
   for (const i of ['note', 'backup', 'mg', 'twist', 'cardin', 'cardtext']) $(i).value = ''; $('mgout').textContent = $('bout').textContent = '';
   clearForm(); drawTeas(); setup(); replan(true); drawRate(); drawShare(); drawCards(); $('wipeno').onclick();
@@ -384,7 +428,7 @@ function speak(lang, keep) {
   if (!cur) return;
   // Everything on the page is drawn again. A brew, a timer and a half-written comment stay as they are.
   for (const i of ['mgout', 'bout', 'sendout', 'cardout', 'wipeout', 'addout']) $(i).textContent = '';
-  $('toast').hidden = true; asked = null; drawTypes(); drawTeas(); setup(); drawTea(); drawPlan(); drawResults(); drawRate(); drawShare(); drawCards(); readForm(); $('steps').oninput();
+  $('toast').hidden = true; asked = null; drawTypes(); drawTeas(); setup(); drawTea(); drawPlan(); drawResults(); drawTrial(); drawRate(); drawShare(); drawCards(); readForm(); $('steps').oninput();
   if (!$('sure').hidden) $('wipeno').onclick();
 }
 $('lang').onchange = () => speak($('lang').value, true);

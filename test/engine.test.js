@@ -101,3 +101,37 @@ test('a guide that lists each steep is followed, then carried on', () => {
   assert.deepEqual(times('alishan', 6), [65, 40, 50, 60, 70, 80]); assert.deepEqual(times('ruby-18', 5), [40, 30, 30, 40, 50]); assert.deepEqual(times('jasmine-pearls', 6), [40, 30, 30, 40, 50, 60]);
   assert.deepEqual(times('ya-shi-xiang', 6), [15, 15, 15, 20, 25, 30]); assert.deepEqual(times('longjing', 3), [120, 180, 240]);
 });
+
+// ---- guided temperature test ----
+const runTrial = (t, here, rate, rounds = 1, before = []) => {
+  const brews = [...before], x = E.startTrial(t, here, brews, 1); x.rounds = rounds;
+  for (let s; (s = E.trialNext(x, brews));) { const b = brew({ tea: t.id, temp: s.temp, ml: here.ml, water: here.water, leaf: x.leaf, sec: x.sec, rating: rate(s.temp, x.brews.length) }); brews.push(b); x.brews.push(b.id); assert.ok(brews.length < 30); }
+  return { x, brews, res: E.trialResult(x, brews) };
+};
+test('every tea gets two sensible temperatures, ten degrees apart, including the suggested one', () => {
+  for (const t of D.TEAS) { const x = E.startTrial(t, here, [], 1); assert.ok(x.hot <= 100 && x.cool >= 70 && x.hot - x.cool === 10 && [x.hot, x.cool].includes(t.temp), t.id); assert.ok(E.validTrial(x)); }
+  for (const temp of [50, 70, 75, 100]) { const x = E.startTrial({ ...tea, temp }, here, [], 1); assert.ok(x.hot <= 100 && x.hot - x.cool === 10); }
+});
+test('the test compares temperatures, whichever one the person likes', () => {
+  for (const like of [100, 90]) {
+    const { x, brews, res } = runTrial(tea, here, temp => temp === like ? 5 : 3);
+    assert.deepEqual(x.brews.map(id => brews.find(b => b.id === id).temp), [100, 90, 90, 100]); assert.equal(res.kind, 'clear'); assert.equal(res.rows[0].temp, like);
+    assert.equal(E.compare(brews, 'temp').rows[0].value, String(like)); assert.equal(E.suggest(tea, here, brews).temp, like);
+  }
+});
+test('mixed scores are a lean, equal scores are no difference, and improving over time does not favour either', () => {
+  assert.equal(runTrial(tea, here, (t, i) => [5, 3, 3, 2][i]).res.kind, 'lean'); assert.equal(runTrial(tea, here, () => 4).res.kind, 'same');
+  for (const rounds of [1, 2]) assert.equal(runTrial(tea, here, (t, i) => 1 + i / 2, rounds).res.kind, 'same');
+});
+test('a deleted test brew is asked for again, and older brews never count', () => {
+  const old = [100, 90, 95, 85].map(temp => brew({ rating: 1, temp })), { x, brews, res } = runTrial(tea, here, () => 4, 2, old);
+  assert.equal(x.brews.length, 8); assert.deepEqual(res.rows.map(r => r.avg), [4, 4]);
+  const left = brews.filter(b => b.id !== x.brews[1]); assert.equal(E.trialNext(x, left).temp, x.cool); assert.equal(E.trialResult(x, left), null);
+});
+test('damaged tests are refused', () => {
+  const ok = E.startTrial(tea, here, [], 1); for (const bad of [null, {}, { ...ok, hot: 200 }, { ...ok, cool: 95 }, { ...ok, rounds: 9 }, { ...ok, brews: [1] }, { ...ok, water: 'constructor' }]) assert.equal(E.validTrial(bad), false);
+});
+test('the odds the app states for luck are right', () => {
+  const split = n => { let hit = 0, all = 0; for (let m = 0; m < 1 << 2 * n; m++) { const on = [...Array(2 * n).keys()].filter(i => m >> i & 1); if (on.length !== n) continue; all++; if (on[0] === n || on[n - 1] === n - 1) hit++; } return hit / all; };
+  assert.ok(Math.abs(split(2) - 1 / 3) < 1e-9); assert.ok(split(4) < .03);
+});

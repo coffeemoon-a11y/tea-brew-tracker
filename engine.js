@@ -133,6 +133,35 @@
     return { ...best, from: 'best', why: 'You have tried everything near this. It is your highest rated so far.' };
   }
 
+  // ---- the guided temperature test ----
+  // Four brews, two at each temperature, with everything else the same. The order is hot, cool, cool, hot (then the reverse for
+  // the next four), so getting better at brewing, or the leaves ageing, helps both temperatures equally.
+  // The gap of 10 degrees is a choice, not a finding: smaller gaps are harder to taste.
+  const GAP = 10;
+  function startTrial(tea, here, brews, at) {
+    const s = suggest(tea, here, brews), hot = s.temp - GAP >= 70 ? s.temp : Math.min(100, s.temp + GAP);
+    return { tea: tea.id, ml: here.ml, water: here.water, leaf: s.leaf, sec: s.sec, hot, cool: hot - GAP, rounds: 1, brews: [], at };
+  }
+  const trialBrews = (trial, brews) => brews.filter(b => trial.brews.includes(b.id));
+  // The brews still to make, in order. A deleted brew goes back on the list.
+  function trialSteps(trial, brews) {
+    const made = trialBrews(trial, brews).sort((a, b) => a.at - b.at);
+    const order = [trial.hot, trial.cool, trial.cool, trial.hot, ...(trial.rounds > 1 ? [trial.cool, trial.hot, trial.hot, trial.cool] : [])];
+    return order.map(temp => { const i = made.findIndex(b => b.temp === temp), rating = i >= 0 ? made.splice(i, 1)[0].rating : 0; return { temp, done: i >= 0, rating }; });
+  }
+  const trialNext = (trial, brews) => trialSteps(trial, brews).find(s => !s.done) || null;
+  // 'clear' only when every cup at one temperature beat every cup at the other. Averages alone would hide mixed scores.
+  function trialResult(trial, brews) {
+    if (trialNext(trial, brews)) return null;
+    const rows = [trial.hot, trial.cool].map(temp => { const r = trialBrews(trial, brews).filter(b => b.temp === temp).map(b => b.rating); return { temp, n: r.length, avg: r.reduce((a, x) => a + x, 0) / r.length, lo: Math.min(...r), hi: Math.max(...r) }; }).sort((a, b) => b.avg - a.avg);
+    return { rows, kind: rows[0].avg === rows[1].avg ? 'same' : rows[0].lo > rows[1].hi ? 'clear' : 'lean' };
+  }
+  function validTrial(t) {
+    return !!t && typeof t === 'object' && typeof t.tea === 'string' && Object.hasOwn(WATER, t.water) && (t.rounds === 1 || t.rounds === 2) && t.hot - t.cool === GAP &&
+      [[t.hot, 60, 100], [t.ml, 30, 2000], [t.leaf, .1, 20], [t.sec, 1, 3600], [t.at, 0, 9e15]].every(([v, lo, hi]) => typeof v === 'number' && v >= lo && v <= hi) &&
+      Array.isArray(t.brews) && t.brews.length <= 50 && t.brews.every(x => typeof x === 'string');
+  }
+
   // Tips that come from measurements or studies. No made-up numbers.
   function tips(tea, here) {
     const out = [];
@@ -153,6 +182,6 @@
         .every(([v, lo, hi]) => typeof v === 'number' && v >= lo && v <= hi) &&
       Array.isArray(b.tastes) && b.tastes.every(x => typeof x === 'string') && typeof b.note === 'string' && b.note.length <= 500;
   }
-  const api = { WATER, POT, waterBand, potBand, readComment, tastesOf, combos, compare, suggest, tips, grams, steepSec, validBrew, clamp };
+  const api = { WATER, POT, waterBand, potBand, readComment, tastesOf, combos, compare, suggest, tips, grams, steepSec, validBrew, clamp, startTrial, trialSteps, trialNext, trialResult, validTrial };
   if (typeof module !== 'undefined') module.exports = api; else root.TeaEngine = api;
 })(globalThis);

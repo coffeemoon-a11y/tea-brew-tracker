@@ -29,10 +29,12 @@ button.link{border:0;background:none;color:var(--blue);text-decoration:underline
 .timer{border-top:1.5px solid var(--line);margin-top:14px;padding-top:14px}.timer p{margin:0}
 #clock{display:block;font-size:4rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;width:0;background:var(--tea)}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.row .main{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.row .main{flex:1 1 auto}
 #tips{margin-top:22px}#tips p{margin-bottom:8px}.rate{border-top:1.5px solid var(--line);margin-top:22px;padding-top:22px}
 .stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.1rem,1fr));gap:8px;margin-bottom:18px;max-width:520px}.stars button{padding:8px 2px;line-height:1.2}.stars small{display:block;font-weight:400;font-size:0.8125rem}
 .ask{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:8px;align-items:center;max-width:520px;margin-bottom:8px;font-weight:600}.ask button{padding:9px 4px}
+#trial:not(:empty),#offer:not(:empty){border-top:1.5px solid var(--line);padding-top:18px;margin-top:4px}#offer:not(:empty){margin-top:22px}
+.cups{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(4.25rem,1fr));gap:12px 8px;margin:0 0 14px;padding:0;max-width:520px}.cups li{display:grid;justify-items:center;gap:4px;font-size:.9375rem;color:var(--soft)}.cups b{font-size:1.125rem;color:var(--ink)}.cups i{width:46px;height:27px;border:3px solid var(--line);border-radius:4px 4px 23px 23px}.cups .next{color:var(--ink);font-weight:600}.cups .next i{border-color:var(--tea)}
 #save{width:100%;max-width:520px}
 .combo{margin-bottom:16px}.combo div:first-child{display:flex;justify-content:space-between;gap:12px}.combo div:first-child span{flex:1}.combo b{white-space:nowrap;flex:none}.track{height:14px;border-radius:7px;background:var(--panel);overflow:hidden;margin:5px 0}.track i{display:block;height:100%;background:var(--blue)}.combo:first-of-type .track i{background:var(--tea)}
 #factors,#log{margin-top:28px}#mine{margin:22px 0 30px}#addtea{width:100%;margin-bottom:12px}.entry{border-top:1.5px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}.entry p{margin:0;overflow-wrap:anywhere}

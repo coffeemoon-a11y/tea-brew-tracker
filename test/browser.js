@@ -57,6 +57,22 @@ const CHECKS = {
     await p.evaluate(x => { location.hash = x; }, other); await p.click('#opened button:text("Brew this")'); A.equal(await p.locator('.num b').first().innerText(), '90°C'); A.equal((await h.saved()).custom[0].name, 'Village Oolong');
     await h.tab(3); A.ok(await p.locator('#sample').isHidden()); await p.fill('#cardin', '#brew=abc'); A.match(await p.locator('#cardout').innerText(), /no complete card/);
   },
+  async 'a temperature test runs for four brews and gives an answer'(p, h) {
+    const temp = () => p.locator('.num b').first().innerText(), start = () => p.click('#offer button');
+    await start(); A.match(await h.toast(), /water first/); await h.water(1); await h.star(4); await start(); A.match(await h.toast(), /unsaved rating/); await h.star(4); await p.click('#save');
+    await start(); A.match(await h.toast(), /Test started/); await h.fits(); const seen = [];
+    await p.click('[data-b="temp-1"]'); A.match(await p.locator('#why').innerText(), /will not count/); await h.star(5); await p.click('#tastes button:first-child'); await p.click('#save'); A.match(await p.locator('#trial').innerText(), /Brew 1 of 4/);
+    await h.water(3); A.match(await p.locator('#trial').innerText(), /100 ml pot and soft water/); await h.fits(); await p.click('#trial button.main'); A.match(await p.locator('#trial').innerText(), /Brew 1 of 4/);
+    for (const r of [3, 5, 4, 2]) {
+      seen.push(await temp()); await h.star(r); await p.click('#tastes button:first-child'); await p.click('#save');
+      if (seen.length === 2) { await p.reload(); await p.selectOption('#tea', 'longjing'); A.equal(await p.locator('#trial h2').count(), 0); await p.selectOption('#tea', 'da-hong-pao'); }
+    }
+    A.deepEqual(seen, ['100°C', '90°C', '90°C', '100°C']); A.match(await h.toast(), /finished/); A.match(await p.locator('#trial').innerText(), /You preferred 90°C.*3 \/ 5.*5 \/ 5.*one time in three/s); A.equal(await temp(), '90°C'); await h.fits();
+    await h.tab(2); await p.click('#log .entry button:text("Delete") >> nth=0'); await h.tab(1); A.match(await p.locator('#trial').innerText(), /Brew 4 of 4/); await p.click('#undo'); A.match(await p.locator('#trial').innerText(), /You preferred/);
+    await p.click('#trial button.main'); A.match(await p.locator('#trial').innerText(), /Brew 5 of 8/); A.equal(await temp(), '90°C'); await h.fits();
+    await p.selectOption('#lang', 'hant'); A.match(await p.locator('#trial').innerText(), /第 5 次，共 8 次/); await p.selectOption('#lang', 'en');
+    await p.click('#trial button:text("End the test")'); A.equal((await h.saved()).brews.length, 6); A.ok(await p.locator('#offer button').isVisible()); await p.click('#undo'); A.match(await p.locator('#trial').innerText(), /Brew 5 of 8/);
+  },
   async 'the whole app works in Chinese, and remembers it'(p, h) {
     await h.star(3); await p.fill('#note', '苦澀'); await p.selectOption('#lang', 'hant');
     A.equal(await p.locator('#save').innerText(), '儲存這次沖泡'); A.equal(await p.inputValue('#note'), '苦澀'); A.equal(await p.locator('.ask').count(), 2); A.equal(await p.locator('#stars [aria-pressed=true]').count(), 1);
@@ -64,9 +80,10 @@ const CHECKS = {
     const english = () => p.evaluate(() => [...document.querySelectorAll('main *, nav *, #toast *, #count, header label, header button')].filter(e => e.checkVisibility() && !e.closest('a, svg, select')).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data)).filter(t => /[A-Za-z]{3}/.test(t.replace(/iPhone|Android|Safari|Chrome|https|Barista Hustle|Da Hong Pao|a@b.com|shop.example|Ten Ren 913 King's Tea/g, ''))));
     const check = async () => { A.deepEqual(await english(), []); await h.fits(); };
     await check(); await p.click('#save'); await p.click('.ask button'); await p.click('.ask button'); await p.click('#save'); A.match(await h.toast(), /水/); await h.water(3); await p.click('#save'); await check();
+    await p.click('#offer button'); await check(); for (let i = 0; i < 4; i++) { await h.star(i % 3 ? 5 : 4); await p.click('#save'); } await check(); await p.click('#trial .row button:last-child'); await check();
     await h.tab(2); await check(); await p.click('#log .entry button >> nth=0'); await check(); await p.fill('#twist', 'a@b.com'); await check(); await p.click('#sharedrop'); await p.click('#sample'); await check(); await p.fill('#cardin', 'x'); await check();
     await h.tab(4); await check(); await p.fill('#link', 'https://shop.example/products/凍頂烏龍'); A.equal(await p.inputValue('#newtype'), 'oolong'); await p.fill('#steps', '每200毫升3克，95度，2分鐘'); await check(); await p.click('#wipe'); await check(); await p.click('#wipeno'); await p.fill('#mg', '250'); await check();
-    await p.reload(); A.equal(await p.locator('html').getAttribute('lang'), 'zh-Hant'); A.match(await p.locator('#why').innerText(), /試試/); await p.selectOption('#lang', 'hans'); A.match(await p.locator('#why').innerText(), /试试/);
+    await p.reload(); A.equal(await p.locator('html').getAttribute('lang'), 'zh-Hant'); A.match(await p.locator('#why').innerText(), /滿分/); await p.selectOption('#lang', 'hans'); A.match(await p.locator('#why').innerText(), /满分/);
     A.deepEqual(await p.evaluate(() => [...TeaLang.missing]), []); A.ok(await p.evaluate(() => !!TeaLang)); await h.tab(4); await p.click('#privacy'); A.equal(await p.locator('h1').innerText(), '隐私'); await h.fits(); await p.goBack();
     await p.selectOption('#lang', 'en'); A.equal(await p.locator('#save').textContent(), 'Save this brew'); A.equal(await p.locator('#addhead').textContent(), 'Add a tea'); A.equal(await p.locator('nav button').first().innerText(), 'Brew');
   },

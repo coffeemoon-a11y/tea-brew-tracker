@@ -8,6 +8,7 @@ A web app for finding the water temperature, pot size and water hardness that su
 2. The app suggests a temperature, leaf amount and first steep. The first suggestion comes from a published guide, linked in the app.
 3. Time each steep, then rate the brew and add a comment.
 4. The next suggestion follows your ratings. It changes one thing at a time.
+5. To find your temperature, start the temperature test: four brews, two at each of two temperatures 10°C apart, with everything else the same. Eight brews give a surer answer.
 
 Suggestions come from fixed rules in `engine.js`, not from an AI model, so the same brews always give the same answer. Brews stay in the browser. There are no accounts and no tracking, and the page contacts no other site. `_headers` holds the security rules for the host.
 
@@ -54,6 +55,7 @@ GitHub runs all of these on every push. Safari's engine on Linux is close to an 
 - Chinese comments that say the tea was only a little weak were often missed. On 36 more sentences from real Chinese tea pages, labelled before the changed reader was run on them, it read 30 correctly (was 24), found 14 of 19 faults (was 8) and raised 1 false alarm (unchanged). One more phrase, 特别淡, was added after that score (31 December 2026). These are also other people's words, so they are not in this repository.
 - `test/comments-held.json` was written before the reader was rebuilt, but by the same author, and its score (57 of 60) flatters the reader.
 - The app only uses the reader to ask a question, such as "Was it bitter?", and counts nothing until the person answers yes.
+- The temperature test is small. With four cups, luck alone can put both cups at one temperature above both at the other up to one time in three, and the app says so. With eight it is under 3 in 100. The drinker knows which temperature each cup had, so expectation can sway the scores. The 10°C gap is a choice, not a finding.
 - The starting points differ between guides. Each tea uses one guide, not an average.
 - Hardness and pot size change the tips and which brews are compared. They do not change the starting numbers, because no source found gives a reliable figure for that.
 - Adding a tea from a link reads only the link's own words. A web page may not open a shop's page, and Amazon refuses automated reading. Short links such as `amzn.eu` hold no name, so the person types it.
