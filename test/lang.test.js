@@ -15,6 +15,7 @@ test('every text in the app has Chinese', () => {
   for (const t of D.TEAS) { need.add(t.name); if (t.note) need.add(t.note); } for (const t of Object.values(D.TYPES)) need.add(t.label);
   for (const v of [...Object.values(E.WATER), ...Object.values(E.POT)]) need.add(v);
   for (const m of read('engine.js').matchAll(/'((?:It was|It left|You |A starting)[^']*\.)'/g)) need.add(m[1]);
+  for (const m of read('app.js').matchAll(/\b(?:title|pick|only): '([^']+)'|\bgroup\('([^']+)'/g)) need.add(m[1] || m[2]);
   for (const m of read('card.js').matchAll(/'(an? [a-z ]+)'/g)) need.add(m[1]);
   A.deepEqual([...need].filter(k => !Object.hasOwn(Z.hans, k)), []);
 });

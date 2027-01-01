@@ -133,32 +133,41 @@
     return { ...best, from: 'best', why: 'You have tried everything near this. It is your highest rated so far.' };
   }
 
-  // ---- the guided temperature test ----
-  // Four brews, two at each temperature, with everything else the same. The order is hot, cool, cool, hot (then the reverse for
-  // the next four), so getting better at brewing, or the leaves ageing, helps both temperatures equally.
+  // ---- the guided test ----
+  // Compares two temperatures, two waters or two pots: four brews, two each way, with everything else the same. The order is
+  // a, b, b, a (then the reverse for the next four), so getting better at brewing, or the leaves ageing, helps both equally.
+  // ml, water and temp are what the person normally uses; the factor under test takes the value a or b instead.
   // The gap of 10 degrees is a choice, not a finding: smaller gaps are harder to taste.
-  const GAP = 10;
-  function startTrial(tea, here, brews, at) {
+  const GAP = 10, KEY = { temp: 'temp', water: 'water', pot: 'ml' };
+  function startTrial(tea, here, brews, at, factor = 'temp', b) {
     const s = suggest(tea, here, brews), hot = s.temp - GAP >= 70 ? s.temp : Math.min(100, s.temp + GAP);
-    return { tea: tea.id, ml: here.ml, water: here.water, leaf: s.leaf, sec: s.sec, hot, cool: hot - GAP, rounds: 1, brews: [], at };
+    const [x, y] = factor === 'temp' ? [hot, hot - GAP] : [here[KEY[factor]], b];
+    return { tea: tea.id, factor, a: x, b: y, temp: s.temp, ml: here.ml, water: here.water, leaf: s.leaf, sec: s.sec, rounds: 1, brews: [], at };
   }
+  // The pot, water and temperature for one brew of the test.
+  const trialSetup = (t, value) => ({ temp: t.temp, ml: t.ml, water: t.water, [KEY[t.factor]]: value });
+  // A pot has to fall in another size group, or the results page would treat both pots as the same.
+  const trialOptions = (factor, here, pots) => factor === 'water' ? Object.keys(WATER).filter(w => w !== here.water) : factor === 'pot' ? pots.filter(p => potBand(p) !== potBand(here.ml)) : [];
   const trialBrews = (trial, brews) => brews.filter(b => trial.brews.includes(b.id));
   // The brews still to make, in order. A deleted brew goes back on the list.
   function trialSteps(trial, brews) {
-    const made = trialBrews(trial, brews).sort((a, b) => a.at - b.at);
-    const order = [trial.hot, trial.cool, trial.cool, trial.hot, ...(trial.rounds > 1 ? [trial.cool, trial.hot, trial.hot, trial.cool] : [])];
-    return order.map(temp => { const i = made.findIndex(b => b.temp === temp), rating = i >= 0 ? made.splice(i, 1)[0].rating : 0; return { temp, done: i >= 0, rating }; });
+    const made = trialBrews(trial, brews).sort((x, y) => x.at - y.at), { a, b } = trial, key = KEY[trial.factor];
+    return [a, b, b, a, ...(trial.rounds > 1 ? [b, a, a, b] : [])].map(value => { const i = made.findIndex(m => m[key] === value), rating = i >= 0 ? made.splice(i, 1)[0].rating : 0; return { value, done: i >= 0, rating }; });
   }
   const trialNext = (trial, brews) => trialSteps(trial, brews).find(s => !s.done) || null;
-  // 'clear' only when every cup at one temperature beat every cup at the other. Averages alone would hide mixed scores.
+  // 'clear' only when every cup one way beat every cup the other way. Averages alone would hide mixed scores.
   function trialResult(trial, brews) {
     if (trialNext(trial, brews)) return null;
-    const rows = [trial.hot, trial.cool].map(temp => { const r = trialBrews(trial, brews).filter(b => b.temp === temp).map(b => b.rating); return { temp, n: r.length, avg: r.reduce((a, x) => a + x, 0) / r.length, lo: Math.min(...r), hi: Math.max(...r) }; }).sort((a, b) => b.avg - a.avg);
+    const rows = [trial.a, trial.b].map(value => { const r = trialBrews(trial, brews).filter(b => b[KEY[trial.factor]] === value).map(b => b.rating); return { value, n: r.length, avg: r.reduce((a, x) => a + x, 0) / r.length, lo: Math.min(...r), hi: Math.max(...r) }; }).sort((a, b) => b.avg - a.avg);
     return { rows, kind: rows[0].avg === rows[1].avg ? 'same' : rows[0].lo > rows[1].hi ? 'clear' : 'lean' };
   }
+  // Tests saved by the first version held only two temperatures.
+  const readTrial = t => t && typeof t === 'object' && !t.factor && t.hot ? { tea: t.tea, factor: 'temp', a: t.hot, b: t.cool, temp: t.hot, ml: t.ml, water: t.water, leaf: t.leaf, sec: t.sec, rounds: t.rounds, brews: t.brews, at: t.at } : t;
   function validTrial(t) {
-    return !!t && typeof t === 'object' && typeof t.tea === 'string' && Object.hasOwn(WATER, t.water) && (t.rounds === 1 || t.rounds === 2) && t.hot - t.cool === GAP &&
-      [[t.hot, 60, 100], [t.ml, 30, 2000], [t.leaf, .1, 20], [t.sec, 1, 3600], [t.at, 0, 9e15]].every(([v, lo, hi]) => typeof v === 'number' && v >= lo && v <= hi) &&
+    const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+    return !!t && typeof t === 'object' && typeof t.tea === 'string' && Object.hasOwn(KEY, t.factor) && Object.hasOwn(WATER, t.water) && (t.rounds === 1 || t.rounds === 2) &&
+      (t.factor === 'temp' ? num(t.a, 60, 100) && t.a - t.b === GAP : t.factor === 'water' ? t.a === t.water && Object.hasOwn(WATER, t.b) && t.b !== t.a : t.a === t.ml && num(t.b, 30, 2000) && potBand(t.a) !== potBand(t.b)) &&
+      [[t.temp, 50, 100], [t.ml, 30, 2000], [t.leaf, .1, 20], [t.sec, 1, 3600], [t.at, 0, 9e15]].every(x => num(...x)) &&
       Array.isArray(t.brews) && t.brews.length <= 50 && t.brews.every(x => typeof x === 'string');
   }
 
@@ -182,6 +191,6 @@
         .every(([v, lo, hi]) => typeof v === 'number' && v >= lo && v <= hi) &&
       Array.isArray(b.tastes) && b.tastes.every(x => typeof x === 'string') && typeof b.note === 'string' && b.note.length <= 500;
   }
-  const api = { WATER, POT, waterBand, potBand, readComment, tastesOf, combos, compare, suggest, tips, grams, steepSec, validBrew, clamp, startTrial, trialSteps, trialNext, trialResult, validTrial };
+  const api = { WATER, POT, waterBand, potBand, readComment, tastesOf, combos, compare, suggest, tips, grams, steepSec, validBrew, clamp, startTrial, trialSteps, trialNext, trialResult, trialSetup, trialOptions, readTrial, validTrial };
   if (typeof module !== 'undefined') module.exports = api; else root.TeaEngine = api;
 })(globalThis);

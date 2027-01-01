@@ -14,7 +14,7 @@ Take the top open item, finish it with tests, then tick it.
 - [ ] Before release: the owner fills in the name and contact on privacy.html, and the host must apply `_headers`.
 - [ ] Waiting for the owner's answer: who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Guided temperature test, chosen by the owner on 1 January: four brews, two at each temperature, then an answer that says how sure it is.
-- [ ] The same guided test for water hardness and pot size.
+- [x] The same guided test for water hardness and pot size. The usual water and pot come back afterwards.
 - [x] Better comment reader. On 57 real review sentences: 51 correct, 1 false alarm (was 48 and 7).
 - [x] Automatic checks on every push: rule tests, comment score, phone-size browser test in Chrome's and Safari's engines.
 - [ ] Shared comments: storage design within £10 a month, with checking before a comment appears, a spam limit, a report button and a privacy note. Build and test it locally.

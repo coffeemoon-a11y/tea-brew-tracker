@@ -102,34 +102,42 @@ test('a guide that lists each steep is followed, then carried on', () => {
   assert.deepEqual(times('ya-shi-xiang', 6), [15, 15, 15, 20, 25, 30]); assert.deepEqual(times('longjing', 3), [120, 180, 240]);
 });
 
-// ---- guided temperature test ----
-const runTrial = (t, here, rate, rounds = 1, before = []) => {
-  const brews = [...before], x = E.startTrial(t, here, brews, 1); x.rounds = rounds;
-  for (let s; (s = E.trialNext(x, brews));) { const b = brew({ tea: t.id, temp: s.temp, ml: here.ml, water: here.water, leaf: x.leaf, sec: x.sec, rating: rate(s.temp, x.brews.length) }); brews.push(b); x.brews.push(b.id); assert.ok(brews.length < 30); }
+// ---- guided test ----
+const POTS = [60, 80, 100, 120, 150, 200, 300];
+const runTrial = (t, here, rate, { rounds = 1, before = [], factor = 'temp', other } = {}) => {
+  const brews = [...before], x = E.startTrial(t, here, brews, 1, factor, other); x.rounds = rounds; assert.ok(E.validTrial(x), JSON.stringify(x));
+  for (let s; (s = E.trialNext(x, brews));) { const b = brew({ tea: t.id, ...E.trialSetup(x, s.value), leaf: x.leaf, sec: x.sec, rating: rate(s.value, x.brews.length) }); brews.push(b); x.brews.push(b.id); assert.ok(brews.length < 30); }
   return { x, brews, res: E.trialResult(x, brews) };
 };
 test('every tea gets two sensible temperatures, ten degrees apart, including the suggested one', () => {
-  for (const t of D.TEAS) { const x = E.startTrial(t, here, [], 1); assert.ok(x.hot <= 100 && x.cool >= 70 && x.hot - x.cool === 10 && [x.hot, x.cool].includes(t.temp), t.id); assert.ok(E.validTrial(x)); }
-  for (const temp of [50, 70, 75, 100]) { const x = E.startTrial({ ...tea, temp }, here, [], 1); assert.ok(x.hot <= 100 && x.hot - x.cool === 10); }
+  for (const t of D.TEAS) { const x = E.startTrial(t, here, [], 1); assert.ok(x.a <= 100 && x.b >= 70 && x.a - x.b === 10 && [x.a, x.b].includes(t.temp), t.id); assert.ok(E.validTrial(x)); }
+  for (const temp of [50, 70, 75, 100]) { const x = E.startTrial({ ...tea, temp }, here, [], 1); assert.ok(x.a <= 100 && x.a - x.b === 10); }
 });
-test('the test compares temperatures, whichever one the person likes', () => {
-  for (const like of [100, 90]) {
-    const { x, brews, res } = runTrial(tea, here, temp => temp === like ? 5 : 3);
-    assert.deepEqual(x.brews.map(id => brews.find(b => b.id === id).temp), [100, 90, 90, 100]); assert.equal(res.kind, 'clear'); assert.equal(res.rows[0].temp, like);
-    assert.equal(E.compare(brews, 'temp').rows[0].value, String(like)); assert.equal(E.suggest(tea, here, brews).temp, like);
+test('the test finds whichever one the person likes, and the results page agrees', () => {
+  for (const [factor, a, b, band] of [['temp', 100, 90, v => v], ['water', 'hard', 'soft', v => v], ['pot', 100, 300, E.potBand]]) for (const like of [a, b]) {
+    const { x, brews, res } = runTrial(tea, here, v => v === like ? 5 : 3, { factor, other: b }), made = x.brews.map(id => brews.find(z => z.id === id));
+    assert.deepEqual(made.map(z => z[factor === 'pot' ? 'ml' : factor]), [a, b, b, a]); assert.equal(res.kind, 'clear'); assert.equal(res.rows[0].value, like);
+    assert.equal(E.compare(brews, factor).rows[0].value, String(band(like)));
+    for (const f of ['temp', 'ml', 'water', 'leaf', 'sec'].filter(f => f !== (factor === 'pot' ? 'ml' : factor))) assert.equal(new Set(made.map(z => z[f])).size, 1, factor + ' test changed ' + f);
   }
+});
+test('the choices offered are always really different', () => {
+  for (const ml of [30, 110, 120, 121, 200, 201, 2000]) { const o = E.trialOptions('pot', { ml }, POTS); assert.ok(o.length && o.every(p => E.potBand(p) !== E.potBand(ml))); }
+  for (const water of ['soft', 'medium', 'hard']) assert.equal(E.trialOptions('water', { water }).includes(water), false);
 });
 test('mixed scores are a lean, equal scores are no difference, and improving over time does not favour either', () => {
   assert.equal(runTrial(tea, here, (t, i) => [5, 3, 3, 2][i]).res.kind, 'lean'); assert.equal(runTrial(tea, here, () => 4).res.kind, 'same');
-  for (const rounds of [1, 2]) assert.equal(runTrial(tea, here, (t, i) => 1 + i / 2, rounds).res.kind, 'same');
+  for (const rounds of [1, 2]) assert.equal(runTrial(tea, here, (t, i) => 1 + i / 2, { rounds }).res.kind, 'same');
 });
 test('a deleted test brew is asked for again, and older brews never count', () => {
-  const old = [100, 90, 95, 85].map(temp => brew({ rating: 1, temp })), { x, brews, res } = runTrial(tea, here, () => 4, 2, old);
+  const before = [100, 90, 95, 85].map(temp => brew({ rating: 1, temp })), { x, brews, res } = runTrial(tea, here, () => 4, { rounds: 2, before });
   assert.equal(x.brews.length, 8); assert.deepEqual(res.rows.map(r => r.avg), [4, 4]);
-  const left = brews.filter(b => b.id !== x.brews[1]); assert.equal(E.trialNext(x, left).temp, x.cool); assert.equal(E.trialResult(x, left), null);
+  const left = brews.filter(b => b.id !== x.brews[1]); assert.equal(E.trialNext(x, left).value, x.b); assert.equal(E.trialResult(x, left), null);
 });
-test('damaged tests are refused', () => {
-  const ok = E.startTrial(tea, here, [], 1); for (const bad of [null, {}, { ...ok, hot: 200 }, { ...ok, cool: 95 }, { ...ok, rounds: 9 }, { ...ok, brews: [1] }, { ...ok, water: 'constructor' }]) assert.equal(E.validTrial(bad), false);
+test('damaged tests are refused, and tests from the first version still open', () => {
+  const ok = E.startTrial(tea, here, [], 1), water = E.startTrial(tea, here, [], 1, 'water', 'soft'), pot = E.startTrial(tea, here, [], 1, 'pot', 200);
+  for (const bad of [null, {}, { ...ok, a: 200 }, { ...ok, b: 95 }, { ...ok, rounds: 9 }, { ...ok, brews: [1] }, { ...ok, water: 'constructor' }, { ...ok, factor: 'toString' }, { ...water, b: 'hard' }, { ...water, b: 'constructor' }, { ...pot, b: 80 }, { ...pot, b: '200' }]) assert.equal(E.validTrial(bad), false, JSON.stringify(bad));
+  const { a, b, factor, temp, ...rest } = ok; assert.ok(E.validTrial(E.readTrial({ ...rest, hot: 100, cool: 90 }))); assert.equal(E.readTrial(null), null);
 });
 test('the odds the app states for luck are right', () => {
   const split = n => { let hit = 0, all = 0; for (let m = 0; m < 1 << 2 * n; m++) { const on = [...Array(2 * n).keys()].filter(i => m >> i & 1); if (on.length !== n) continue; all++; if (on[0] === n || on[n - 1] === n - 1) hit++; } return hit / all; };
