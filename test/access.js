@@ -14,6 +14,7 @@ async function walk(p, see) {
   await see('brew'); await star(2); await p.fill('#note', 'bitter 苦'); await see('question'); await p.click('.ask button'); await p.click('#waters button:nth-child(3)'); await p.click('#save'); await see('message');
   await star(5); await p.click('#save'); await p.click('#go'); await see('timer'); await p.click('#go');
   await p.click('#offer .chips button:nth-child(2)'); await see('test offer'); await p.click('#offer .start'); await see('test started'); for (const n of [5, 4, 4, 5]) { await star(n); await p.click('#save'); } await see('test finished');
+  await tab(1); await p.click('#wherebuy'); await see('shops');
   await tab(2); await see('results'); await p.click('#log .entry button >> nth=0'); await see('share'); await p.click('#sharedrop'); await p.click('#sample'); await p.click('#opened button >> nth=1'); await see('cards');
   await tab(4); await p.fill('#newname', 'My green tea with a rather long name to show how it wraps'); await p.selectOption('#newtype', 'green'); await p.click('#addtea'); await tab(4); await p.click('#wipe'); await see('settings');
 }

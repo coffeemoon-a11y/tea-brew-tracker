@@ -89,15 +89,21 @@ const CHECKS = {
     await h.star(3); await p.fill('#note', '苦澀'); await p.selectOption('#lang', 'hant');
     A.equal(await p.locator('#save').innerText(), '儲存這次沖泡'); A.equal(await p.inputValue('#note'), '苦澀'); A.equal(await p.locator('.ask').count(), 2); A.equal(await p.locator('#stars [aria-pressed=true]').count(), 1);
     // Every word a person sees must be Chinese, apart from links to English pages, units and names.
-    const english = () => p.evaluate(() => [...document.querySelectorAll('main *, nav *, #toast *, #count, header label, header button')].filter(e => e.checkVisibility() && !e.closest('a, svg, select')).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data)).filter(t => /[A-Za-z]{3}/.test(t.replace(/iPhone|Android|Safari|Chrome|https|Barista Hustle|Da Hong Pao|a@b.com|shop.example|Ten Ren 913 King's Tea/g, ''))));
+    const english = () => p.evaluate(() => [...document.querySelectorAll('main *, nav *, #toast *, #count, header label, header button')].filter(e => e.checkVisibility() && !e.closest('a, svg, select')).flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data)).filter(t => /[A-Za-z]{3}/.test(t.replace(/iPhone|Android|YS Express UK|Safari|Chrome|https|Barista Hustle|Da Hong Pao|a@b.com|shop.example|Ten Ren 913 King's Tea/g, ''))));
     const check = async () => { A.deepEqual(await english(), []); await h.fits(); };
     await check(); await p.click('#save'); await p.click('.ask button'); await p.click('.ask button'); await p.click('#save'); A.match(await h.toast(), /水/); await h.water(3); await p.click('#save'); await check();
     await p.click('#offer .chips button:nth-child(3)'); await check(); await p.click('#offer .chips button:nth-child(2)'); await check(); await p.click('#offer .start'); await check(); for (let i = 0; i < 4; i++) { await h.star(i % 3 ? 5 : 4); await p.click('#save'); } await check(); await p.click('#trial .row button:last-child'); await check();
     await h.tab(2); await check(); await p.click('#log .entry button >> nth=0'); await check(); await p.fill('#twist', 'a@b.com'); await check(); await p.click('#sharedrop'); await p.click('#sample'); await check(); await p.fill('#cardin', 'x'); await check();
+    await h.tab(1); await p.click('#wherebuy'); await check(); await p.click('#buyback');
     await h.tab(4); await check(); await p.fill('#link', 'https://shop.example/products/凍頂烏龍'); A.equal(await p.inputValue('#newtype'), 'oolong'); await p.fill('#steps', '每200毫升3克，95度，2分鐘'); await check(); await p.click('#wipe'); await check(); await p.click('#wipeno'); await p.fill('#mg', '250'); await check();
     await p.reload(); A.equal(await p.locator('html').getAttribute('lang'), 'zh-Hant'); A.match(await p.locator('#why').innerText(), /滿分/); await p.selectOption('#lang', 'hans'); A.match(await p.locator('#why').innerText(), /满分/);
     A.deepEqual(await p.evaluate(() => [...TeaLang.missing]), []); A.ok(await p.evaluate(() => !!TeaLang)); await h.tab(4); await p.click('#privacy'); A.equal(await p.locator('h1').innerText(), '隐私'); await h.fits(); await p.goBack();
     await p.selectOption('#lang', 'en'); A.equal(await p.locator('#save').textContent(), 'Save this brew'); A.equal(await p.locator('#addhead').textContent(), 'Add a tea'); A.equal(await p.locator('nav button').first().innerText(), 'Brew');
+  },
+  async 'the shop page opens, keeps the brew and has clean links'(p, h) {
+    await h.star(4); await p.click('#wherebuy'); A.equal(await p.locator('.shop').count(), 3); await h.fits(); A.equal(await p.evaluate(() => document.activeElement.id), 'buyhead');
+    for (const u of await p.locator('#buy a').evaluateAll(l => l.map(a => a.href + ' ' + a.rel))) A.match(u, /^https:\/\/[^?#]+ noreferrer$/);
+    await p.click('#buyback'); A.equal(await p.locator('#stars [aria-pressed=true]').count(), 1); await p.click('#wherebuy'); await h.tab(2); A.ok(await p.locator('#buy').isHidden());
   },
   async 'delete everything asks first, then leaves nothing'(p, h) {
     await h.water(1); await h.star(5); await p.fill('#note', 'mine'); await p.click('#save'); await h.star(3); await p.fill('#note', 'half written'); await h.tab(4);

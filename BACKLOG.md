@@ -10,7 +10,8 @@ Take the top open item, finish it with tests, then tick it.
 - [x] Brew cards: share one brew with a personal twist by link, open it, try it in your own pot, keep it.
 - [x] Ten Ren 913 King's Tea.
 - [ ] Public list of brew cards, checked before they appear, in English and Chinese. Waits for the owner's decision on storage and rules.
-- [ ] Page of sellers that ship to the UK. Waits for the owner to choose from the list.
+- [x] Page of sellers that ship to the UK, chosen by the owner on 2 January. Plain links, no payment. The facts were read on the shops' own pages that day.
+- [ ] Before release: check the shop facts again, and change the date on the page.
 - [ ] Before release: the owner fills in the name and contact on privacy.html, and the host must apply `_headers`.
 - [ ] Waiting for the owner's answer: who the app is for, first suggestion by pot and water, shared comments now or later.
 - [x] Guided temperature test, chosen by the owner on 1 January: four brews, two at each temperature, then an answer that says how sure it is.

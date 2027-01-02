@@ -436,11 +436,13 @@ let undoFn = null, tt = 0;
 function toast(text, undo) { undoFn = undo || null; $('toast').firstElementChild.textContent = text; $('say').textContent = ''; setTimeout(() => $('say').textContent = text, 50); $('undo').hidden = !undo; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 4500); }
 $('undo').onclick = () => { undoFn?.(); $('toast').hidden = true; };
 function tab(name, focus) {
-  for (const s of ['brew', 'results', 'cards', 'more']) $(s).hidden = s !== name;
+  for (const s of ['brew', 'results', 'cards', 'more', 'buy']) $(s).hidden = s !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   scrollTo(0, 0); if (focus) $(focus).scrollIntoView();
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => tab(b.dataset.tab);
+$('wherebuy').onclick = () => { tab('buy'); $('buyhead').focus({ preventScroll: true }); };
+$('buyback').onclick = () => { tab('brew'); $('wherebuy').focus(); };
 $('addlink').onclick = () => { tab('more', 'addhead'); $('link').focus({ preventScroll: true }); };
 $('findwater').onclick = () => tab('more', 'waterhelp');
 $('tea').onchange = () => pickTea($('tea').value);
